@@ -107,7 +107,7 @@ export default function CatalogPage() {
       <div className="max-w-6xl mx-auto space-y-5 sm:space-y-6">
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 border-b border-line-soft pb-4 sm:pb-6">
           <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-brand-ink flex items-center gap-2.5">
+            <h1 className="page-title text-brand-ink flex items-center gap-2.5">
               <Package className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
               Peças &amp; Serviços
             </h1>

@@ -1,13 +1,27 @@
 import { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
-//import { Inter } from 'next/font/google';
+import { Barlow, Barlow_Condensed } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import AuthGate from '@/components/AuthGate';
 import { ConnectionBanner, Toaster } from '@/components/feedback';
 
-//const inter = Inter({ subsets: ['latin'] });
+// next/font baixa as fontes no build e as serve do próprio domínio (sem requisição ao Google
+// no navegador). `display: swap` mostra o texto na fonte do sistema até a fonte carregar.
+const barlow = Barlow({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-barlow',
+});
+const barlowCondensed = Barlow_Condensed({
+  subsets: ['latin'],
+  weight: ['600', '700', '800', '900'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+  variable: '--font-barlow-condensed',
+});
 
 // As páginas internas só renderizam depois que o AuthGate confirma a sessão (guardada no
 // navegador), então não há como validar "instant navigation" no prerender. Opt-out indicado
@@ -32,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" suppressHydrationWarning className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <body
         className="bg-surface-offwhite text-brand-ink flex flex-col min-h-screen antialiased">
         {/* Navbar/Footer usam usePathname(): com cacheComponents, em rotas com parâmetro dinâmico

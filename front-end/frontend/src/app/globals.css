@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
-/* Design System JR Garage Center: grafite carbono + verde da logo + prata + dourado. Fonte do sistema operacional. */
+/* Design System JR Garage Center: grafite carbono + verde da logo + prata + dourado.
+   Tipografia de oficina: Barlow (texto, legível em telas pequenas e números tabulares) e
+   Barlow Condensed (títulos, no espírito das placas e letreiros automotivos). As variáveis
+   --font-barlow* vêm do next/font em layout.tsx; sem elas, cai na fonte do sistema. */
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -19,12 +23,45 @@ body {
 
 /* Espaço para a barra de navegação inferior (celular/tablet) não cobrir o conteúdo */
 body:has([data-bottom-nav]) {
-  padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
 }
 @media (min-width: 1024px) {
   body:has([data-bottom-nav]) {
     padding-bottom: 0;
   }
+  /* Notebook/desktop: a barra lateral fixa da equipe ocupa 16rem à esquerda */
+  body:has([data-sidebar]) {
+    padding-left: 16rem;
+  }
+}
+
+/* Âncoras e campos focados não ficam escondidos sob a barra superior fixa */
+html {
+  scroll-padding-top: calc(4rem + env(safe-area-inset-top));
+}
+
+/* Números alinhados (valores, códigos de O.S, contagens) */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Título de página com escala fluida: cresce com a tela sem saltos entre breakpoints */
+.page-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.005em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  font-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.25rem);
+}
+
+/* Rótulo de seção (sobre fundos escuros e claros) */
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 /* iOS amplia a tela ao focar campos com fonte < 16px: no celular os campos usam 16px */
@@ -87,6 +124,25 @@ body:has([data-bottom-nav]) {
   --animate-fade-up: fade-up 0.35s ease-out both;
   --animate-neon-pulse: neon-pulse 1.6s ease-in-out infinite;
   --animate-logo-in: logo-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-drawer-in: drawer-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-backdrop-in: backdrop-in 0.2s ease-out both;
+
+  @keyframes drawer-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes backdrop-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 
   @keyframes fade-up {
     from {
@@ -129,9 +185,12 @@ body:has([data-area]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-area] *,
-  [data-area] *::before,
-  [data-area] *::after {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
@@ -158,6 +217,7 @@ body:has([data-area]) {
 
 /* Título no estilo da marca: itálico forte, caixa alta */
 .font-display {
+  font-family: var(--font-display);
   font-style: italic;
   font-weight: 900;
   letter-spacing: 0.01em;

@@ -178,7 +178,7 @@ export function ActionBtn({
       onClick={onClick}
       disabled={disabled}
       title={label}
-      className={`inline-flex items-center justify-center gap-1 min-w-10 min-h-10 sm:min-w-8 sm:min-h-8 px-2 py-1 rounded-lg border text-xs font-semibold transition-colors disabled:opacity-50 ${TONES[tone]}`}
+      className={`inline-flex items-center justify-center gap-1 min-w-11 min-h-11 sm:min-w-9 sm:min-h-9 px-2 py-1 rounded-lg border text-xs font-semibold transition-colors active:scale-95 disabled:opacity-50 ${TONES[tone]}`}
     >
       <Icon className="w-3.5 h-3.5" />
       <span className="hidden sm:inline">{label}</span>
@@ -214,7 +214,7 @@ export function PageHeader({
   return (
     <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 relative pb-4 sm:pb-6 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:bg-[linear-gradient(90deg,#3ee01f_0,#3ee01f_22%,#c9a24a_22%,#c9a24a_30%,#e2e7e4_30%)]">
       <div className="min-w-0">
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black italic tracking-tight text-brand-ink flex items-center gap-2.5">
+        <h1 className="page-title text-brand-ink flex items-center gap-2.5">
           <Icon className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
           <span className="min-w-0">{title}</span>
         </h1>
@@ -294,7 +294,7 @@ export function Pagination({
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   const btn =
-    'inline-flex items-center justify-center gap-1 min-h-10 px-3 rounded-lg border border-line text-sm font-semibold text-brand-graphite hover:bg-surface-muted disabled:opacity-40 disabled:hover:bg-transparent';
+    'inline-flex items-center justify-center gap-1 min-h-11 min-w-11 px-3 rounded-lg border border-line text-sm font-semibold text-brand-graphite hover:bg-surface-muted disabled:opacity-40 disabled:hover:bg-transparent';
   return (
     <div className="flex items-center justify-between gap-3 text-xs sm:text-sm text-brand-graphite">
       <span>

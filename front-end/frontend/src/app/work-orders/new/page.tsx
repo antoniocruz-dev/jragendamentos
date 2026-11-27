@@ -339,7 +339,7 @@ export default function NewWorkOrderPage() {
           <ArrowLeft className="w-4 h-4" />
           Voltar para o Painel Geral
         </button>
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-brand-ink flex items-center gap-2.5">
+        <h1 className="page-title text-brand-ink flex items-center gap-2.5">
           <Wrench className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
           Nova Ordem de Serviço
         </h1>

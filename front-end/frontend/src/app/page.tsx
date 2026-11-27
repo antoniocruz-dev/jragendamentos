@@ -3,11 +3,12 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LayoutDashboard, Plus, ClipboardList, DollarSign, Calendar, Loader2, AlertCircle, AlertTriangle, PackageX, Undo2, X } from 'lucide-react';
+import { LayoutDashboard, ClipboardList, DollarSign, Calendar, Loader2, AlertCircle, AlertTriangle, PackageX, Undo2, X } from 'lucide-react';
 import { fetchApi } from '@/services/api';
 import { useAuth } from '@/services/auth';
 import { PayablesAlertModal } from '@/components/financial/PayablesAlertModal';
 import { hasModule, type AppModule } from '@/services/permissions';
+import { inputCls } from '@/components/crud';
 
 // ==========================================
 // Tipos da API /dashboard/summary
@@ -283,7 +284,7 @@ function Dashboard() {
       <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 border-b border-line-soft pb-4 sm:pb-6">
           <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-brand-ink flex items-center gap-2.5">
+            <h1 className="page-title text-brand-ink flex items-center gap-2.5">
               <LayoutDashboard className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
               Dashboard
             </h1>
@@ -291,28 +292,22 @@ function Dashboard() {
               Visão do período. Clique numa fatia ou na legenda para abrir a tela correspondente.
             </p>
           </div>
-          {can('WORK_ORDERS') && (
-            <Link
-              href="/work-orders/new"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-neon-primary hover:bg-neon-soft text-brand-ink font-bold text-sm rounded-xl sm:self-end"
-            >
-              <Plus className="w-4 h-4" />
-              Nova Ordem de Serviço
-            </Link>
-          )}
+          {/* "Nova OS" fica na navegação (botão central no celular, destaque na barra lateral) */}
         </header>
 
         {/* Filtro de período */}
         <div className="flex flex-col lg:flex-row lg:items-center gap-3 bg-surface-white border border-line-soft rounded-2xl p-3">
-          <div className="flex gap-1.5 scroll-x -mx-3 px-3 sm:mx-0 sm:px-0 sm:flex-wrap pb-1 sm:pb-0">
+          <div role="group" aria-label="Período" className="flex gap-1.5 scroll-x snap-x -mx-3 px-3 sm:mx-0 sm:px-0 sm:flex-wrap pb-1 sm:pb-0">
             {PRESETS.map((p) => (
               <button
                 key={p.key}
+                type="button"
+                aria-pressed={preset === p.key}
                 onClick={() => choosePreset(p.key)}
-                className={`shrink-0 whitespace-nowrap px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                className={`snap-start shrink-0 whitespace-nowrap min-h-11 sm:min-h-9 px-3.5 rounded-full text-sm sm:text-xs font-semibold border transition-colors ${
                   preset === p.key
-                    ? 'bg-neon-primary text-brand-ink border-neon-deep'
-                    : 'bg-surface-muted/80 text-brand-graphite border-line/60 hover:bg-surface-strong'
+                    ? 'bg-brand-ink text-white border-brand-ink'
+                    : 'bg-surface-white text-brand-graphite border-line hover:border-brand-steel hover:text-brand-ink'
                 }`}
               >
                 {p.label}
@@ -327,7 +322,7 @@ function Dashboard() {
                 value={range.from}
                 max={range.to}
                 onChange={(e) => changeDate('from', e.target.value)}
-                className="w-full min-w-0 bg-surface-offwhite border border-line rounded-lg px-2 py-2 sm:py-1.5 text-brand-ink [color-scheme:light]"
+                className={`${inputCls} min-w-0 sm:min-h-9 sm:py-1 tabular`}
               />
             </label>
             <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-brand-graphite min-w-0">
@@ -337,7 +332,7 @@ function Dashboard() {
                 value={range.to}
                 min={range.from}
                 onChange={(e) => changeDate('to', e.target.value)}
-                className="w-full min-w-0 bg-surface-offwhite border border-line rounded-lg px-2 py-2 sm:py-1.5 text-brand-ink [color-scheme:light]"
+                className={`${inputCls} min-w-0 sm:min-h-9 sm:py-1 tabular`}
               />
             </label>
           </div>

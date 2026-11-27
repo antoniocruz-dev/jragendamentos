@@ -277,7 +277,7 @@ function AppointmentsAgenda({
         {/* Cabeçalho */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 border-b border-line-soft pb-4 sm:pb-6">
           <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-brand-ink flex items-center gap-2.5">
+            <h1 className="page-title text-brand-ink flex items-center gap-2.5">
               <Calendar className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
               Agendamentos
             </h1>

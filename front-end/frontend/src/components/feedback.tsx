@@ -147,7 +147,7 @@ export function ConnectionBanner() {
   return (
     <div
       role="alert"
-      className={`sticky z-40 bg-gold-muted border-b border-gold text-brand-ink text-xs sm:text-sm ${noHeader ? 'top-0' : 'top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-16'}`}
+      className={`sticky z-40 bg-gold-muted border-b border-gold text-brand-ink text-xs sm:text-sm ${noHeader ? 'top-0' : 'top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-0'}`}
     >
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2">
         <WifiOff className="w-4 h-4 shrink-0 text-gold-deep" />

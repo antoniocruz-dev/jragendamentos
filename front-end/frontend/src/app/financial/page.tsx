@@ -204,7 +204,7 @@ function Financial() {
       <div className="max-w-7xl mx-auto space-y-5">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line-soft pb-5">
           <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-brand-ink flex items-center gap-2.5">
+            <h1 className="page-title text-brand-ink flex items-center gap-2.5">
               <Wallet className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
               Financeiro
             </h1>

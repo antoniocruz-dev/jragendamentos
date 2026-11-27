@@ -65,7 +65,7 @@ export default function TeamPage() {
     <div className="min-h-full bg-surface-offwhite text-brand-ink px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
       <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
         <div className="border-b border-line-soft pb-4 sm:pb-6">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-brand-ink flex items-center gap-2.5">
+          <h1 className="page-title text-brand-ink flex items-center gap-2.5">
             <UserCog className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
             Equipe
           </h1>

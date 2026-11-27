@@ -124,7 +124,7 @@ export function AreaTitle({ title, subtitle, action }: { title: string; subtitle
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
       <div className="min-w-0">
-        <h1 className="text-2xl font-black italic tracking-tight text-brand-ink">{title}</h1>
+        <h1 className="page-title text-brand-ink">{title}</h1>
         {subtitle && <p className="text-sm text-brand-steel mt-0.5">{subtitle}</p>}
       </div>
       {action}
