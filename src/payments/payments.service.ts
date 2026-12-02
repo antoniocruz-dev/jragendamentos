@@ -17,6 +17,7 @@ import {
   TransactionStatus,
   PaymentMethod,
   AlertType,
+  Prisma,
 } from '@prisma/client';
 
 @Injectable()
@@ -153,6 +154,27 @@ export class PaymentsService {
       if (workOrder.status === WorkOrderStatus.BILLED && mpStatus === 'approved') {
         this.logger.log(`OS #${workOrder.code} já está faturada. Ignorando evento repetido.`);
         return { received: true, already_processed: true };
+      }
+
+      // Pix gerado antes de a OS ser editada: o valor pago não bate com o total atual.
+      // Registra o pagamento, NÃO fatura e avisa a equipe no Dashboard para conferir e registrar à mão.
+      const paidAmount = paymentDetails.transaction_amount;
+      if (mpStatus === 'approved' && paidAmount != null && !new Prisma.Decimal(paidAmount).eq(workOrder.finalAmount)) {
+        this.logger.warn(`OS #${workOrder.code}: Pix ${paymentId} pago com R$ ${paidAmount}, total atual R$ ${workOrder.finalAmount}. Não faturada.`);
+        await tx.paymentLog.upsert({
+          where: { externalPaymentId: String(paymentId) },
+          update: { status: PaymentStatus.APPROVED, payload: paymentDetails as any },
+          create: { workOrderId: workOrder.id, externalPaymentId: String(paymentId), gateway: PaymentGateway.MERCADO_PAGO, status: PaymentStatus.APPROVED, payload: paymentDetails as any },
+        });
+        await tx.systemAlert.create({
+          data: {
+            // Sem tipo próprio de alerta: usa o de pagamento, com a mensagem explicando
+            type: AlertType.PAYMENT_REJECTED,
+            workOrderId: workOrder.id,
+            message: `Pix da OS #${workOrder.code} foi pago com R$ ${new Prisma.Decimal(paidAmount).toFixed(2)}, mas o total atual da OS é R$ ${workOrder.finalAmount.toFixed(2)} (a OS foi alterada depois do Pix). A OS não foi faturada: confira e registre o pagamento manualmente.`.slice(0, 500),
+          },
+        });
+        return { received: true, amount_mismatch: true };
       }
 
       if (mpStatus === 'approved') {

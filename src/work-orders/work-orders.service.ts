@@ -52,12 +52,15 @@ export interface ApprovalResult {
   shortages: StockShortage[];
 }
 
-/** Status em que uma OS reaberta pode ter peças e serviços editados. */
-const REOPENED_EDITABLE: WorkOrderStatus[] = [
+/** Status em que a OS pode ter peças e serviços editados (qualquer OS ainda não faturada nem cancelada). */
+const EDITABLE_STATUSES: WorkOrderStatus[] = [
+  WorkOrderStatus.DRAFT,
+  WorkOrderStatus.QUOTE,
+  WorkOrderStatus.APPROVED,
   WorkOrderStatus.IN_PROGRESS,
   WorkOrderStatus.WAITING_PARTS,
   WorkOrderStatus.TESTING,
-  WorkOrderStatus.QUOTE,
+  WorkOrderStatus.COMPLETED,
 ];
 
 const brl = (v: Prisma.Decimal) => v.toFixed(2).replace('.', ',');
@@ -875,23 +878,24 @@ export class WorkOrdersService {
   }
 
   // ==========================================
-  // EDIÇÃO DA OS REABERTA
+  // EDIÇÃO DE PEÇAS E SERVIÇOS
   // ==========================================
 
   /**
-   * Edita uma OS reaberta (só Administrador e Gerente Geral): relato, notas, desconto, peças e serviços.
+   * Edita uma OS ainda não faturada (só Administrador e Gerente Geral): relato, notas, desconto, peças
+   * e serviços. Concluída: editar conta como reabertura (volta a contar o reopenCount).
    * A lista de itens enviada substitui a atual: itens com `id` mantêm preço e custo congelados (muda a
    * quantidade e o mecânico); itens sem `id` entram com o preço atual do catálogo; os que faltarem saem.
-   * A OS volta para Orçamento (o cliente aprova de novo no portal) e, se as peças já tinham saído do
+   * Rascunho continua rascunho; os demais voltam para Orçamento (o cliente aprova de novo no portal) e, se as peças já tinham saído do
    * estoque, elas voltam até a nova aprovação, que baixa o estoque com os itens novos.
    */
-  async updateReopened(
+  async updateItems(
     id: string,
     dto: UpdateWorkOrderDto,
     user: { id: string; name: string; role: string; profile: StaffProfile | null },
   ) {
     if (!isPrivileged(user)) {
-      throw new ForbiddenException('Só Administrador e Gerente Geral podem editar uma OS reaberta.');
+      throw new ForbiddenException('Só Administrador e Gerente Geral podem editar peças e serviços da OS.');
     }
     if (dto.items.length === 0) {
       throw new BadRequestException('A Ordem de Serviço deve conter ao menos um item ou serviço.');
@@ -910,9 +914,15 @@ export class WorkOrdersService {
         include: { items: { include: { service: { select: { name: true } }, product: { select: { name: true } } } } },
       });
       if (!wo) throw new NotFoundException(`Ordem de Serviço com ID ${id} não encontrada.`);
-      if (wo.reopenCount === 0 || !REOPENED_EDITABLE.includes(wo.status)) {
-        throw new ConflictException('Só é possível editar peças e serviços de uma OS reaberta (Em execução, Aguardando peças, Em teste ou Orçamento).');
+      if (!EDITABLE_STATUSES.includes(wo.status)) {
+        throw new ConflictException(
+          wo.status === WorkOrderStatus.BILLED
+            ? 'Esta OS já foi faturada: estorne o faturamento antes de editar peças e serviços.'
+            : 'Esta OS está cancelada e não pode mais ser editada.',
+        );
       }
+      const reopening = wo.status === WorkOrderStatus.COMPLETED;
+      const nextStatus = wo.status === WorkOrderStatus.DRAFT ? WorkOrderStatus.DRAFT : WorkOrderStatus.QUOTE;
 
       const current = new Map(wo.items.map((i) => [i.id, i]));
       const nameOf = (i: (typeof wo.items)[number]) => i.service?.name ?? i.product?.name ?? 'Item';
@@ -975,9 +985,11 @@ export class WorkOrdersService {
           totalProducts,
           discount,
           finalAmount,
-          status: WorkOrderStatus.QUOTE,
+          status: nextStatus,
           budgetStatus: BudgetStatus.PENDING,
           stockReserved: false,
+          // Concluída: editar é reabrir (o mecânico volta a ver a OS em execução depois da nova aprovação)
+          ...(reopening ? { reopenCount: { increment: 1 }, finishedAt: null } : {}),
         },
       });
 
@@ -991,7 +1003,9 @@ export class WorkOrdersService {
           message:
             `Orçamento alterado por ${user.name}: total R$ ${brl(wo.finalAmount)} → R$ ${brl(finalAmount)}. ` +
             (changes.length ? `${changes.join('; ')}. ` : '') +
-            'A OS voltou para Orçamento e aguarda nova aprovação do cliente.',
+            (nextStatus === WorkOrderStatus.DRAFT
+              ? 'A OS continua em Rascunho.'
+              : `${reopening ? 'OS concluída reaberta. ' : ''}A OS voltou para Orçamento e aguarda nova aprovação do cliente.`),
         },
       });
     });

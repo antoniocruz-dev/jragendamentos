@@ -61,8 +61,8 @@ export class WorkOrdersController {
   }
 
   /**
-   * Edita uma OS reaberta (Administrador e Gerente Geral): relato, notas, desconto, peças e serviços.
-   * A OS volta para Orçamento e o cliente aprova de novo; as peças voltam ao estoque até lá.
+   * Edita peças e serviços de uma OS não faturada (Administrador e Gerente Geral), além de relato, notas e desconto.
+   * Rascunho continua rascunho; os demais voltam para Orçamento e o cliente aprova de novo; as peças voltam ao estoque até lá.
    */
   @Put(':id')
   update(
@@ -70,7 +70,7 @@ export class WorkOrdersController {
     @Body(new ValidationPipe({ transform: true, whitelist: true })) dto: UpdateWorkOrderDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.workOrdersService.updateReopened(id, dto, user);
+    return this.workOrdersService.updateItems(id, dto, user);
   }
 
   /** Atribui ou troca o mecânico responsável (Administrador e Gerente Geral; OS não faturada). */

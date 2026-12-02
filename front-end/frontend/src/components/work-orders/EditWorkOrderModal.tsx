@@ -39,16 +39,18 @@ interface Line {
 }
 
 /**
- * Edição de uma OS reaberta (Administrador e Gerente Geral): relato, notas, desconto, peças e serviços.
- * Ao salvar, a OS volta para Orçamento e o cliente precisa aprovar de novo.
+ * Edição de peças e serviços de uma OS não faturada (Administrador e Gerente Geral), com relato, notas e desconto.
+ * Ao salvar, a OS volta para Orçamento (Rascunho continua rascunho) e o cliente precisa aprovar de novo.
  */
 export function EditWorkOrderModal({
   order,
+  status,
   mechanics,
   onClose,
   onSaved,
 }: {
   order: EditableOrder;
+  status: string;
   mechanics: MechanicOption[];
   onClose: () => void;
   onSaved: () => void;
@@ -85,6 +87,7 @@ export function EditWorkOrderModal({
   const discount = Math.max(0, toCents(discountInput.replace(/\./g, '').replace(',', '.') || '0') || 0);
   const newTotal = Math.max(0, totalServices + totalProducts - discount);
   const oldTotal = toCents(order.finalAmount);
+  const isDraft = status === 'DRAFT';
   const responsibleLabel = order.operator ? `Responsável da OS (${order.operator.name})` : 'Responsável da OS';
 
   async function submit(e: React.FormEvent) {
@@ -109,7 +112,7 @@ export function EditWorkOrderModal({
             ...(l.itemType === 'SERVICE' && l.mechanicId ? { mechanicId: l.mechanicId } : {}),
           })),
         }),
-        successToast: 'O.S. alterada: voltou para Orçamento e aguarda a aprovação do cliente.',
+        successToast: isDraft ? 'O.S. alterada.' : 'O.S. alterada: voltou para Orçamento e aguarda a aprovação do cliente.',
       });
       onSaved();
     } catch (err) {
@@ -161,10 +164,15 @@ export function EditWorkOrderModal({
       <form onSubmit={submit} className="space-y-5">
         <div role="note" className="flex gap-2 rounded-xl border border-gold/50 bg-gold-muted p-3 text-sm text-brand-ink">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-gold-deep" aria-hidden />
-          <span>
-            Ao salvar, a O.S. <strong>volta para Orçamento</strong> e o cliente precisa aprovar de novo no portal. As peças voltam ao
-            estoque até a nova aprovação.
-          </span>
+          {isDraft ? (
+            <span>A O.S. continua em <strong>Rascunho</strong> até ser enviada ao cliente.</span>
+          ) : (
+            <span>
+              {status === 'COMPLETED' && <>A O.S. concluída será <strong>reaberta</strong>. </>}
+              Ao salvar, a O.S. <strong>volta para Orçamento</strong> e o cliente precisa aprovar de novo no portal. As peças voltam ao
+              estoque até a nova aprovação. Se já havia um Pix gerado, gere um novo com o valor atualizado.
+            </span>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -211,7 +219,7 @@ export function EditWorkOrderModal({
         </div>
 
         <FormError message={error} />
-        <ModalActions onCancel={onClose} saving={saving} label="Salvar e enviar para aprovação" />
+        <ModalActions onCancel={onClose} saving={saving} label={isDraft ? 'Salvar' : 'Salvar e enviar para aprovação'} />
       </form>
     </Modal>
   );

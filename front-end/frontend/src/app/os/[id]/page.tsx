@@ -118,8 +118,8 @@ export default function WorkOrderDetailPage() {
   const [order, setOrder] = useState<WorkOrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
   // Mecânico de cada serviço: mesmos cargos, até a OS ser faturada ou cancelada
-  const canEditReopened =
-    canReopen && !!order && (order.reopenCount ?? 0) > 0 && ['IN_PROGRESS', 'WAITING_PARTS', 'TESTING', 'QUOTE'].includes(order.status);
+  // Peças e serviços: Administrador e Gerente Geral editam qualquer OS não faturada nem cancelada
+  const canEditItems = canReopen && !!order && !['BILLED', 'CANCELLED'].includes(order.status);
   const canEditItemMechanic = canAssignMechanic && !!order && order.status !== 'BILLED' && order.status !== 'CANCELLED';
   const mech = useMechanics(canAssignMechanic);
   const [error, setError] = useState<string | null>(null);
@@ -822,15 +822,15 @@ export default function WorkOrderDetailPage() {
                 </>
               )}
 
-              {/* OS reaberta: editar peças, serviços e desconto (volta para Orçamento) */}
-              {canEditReopened && (
+              {/* Editar peças, serviços e desconto (Concluída: reabre; volta para Orçamento, exceto Rascunho) */}
+              {canEditItems && (
                 <button
                   onClick={() => setEditOpen(true)}
                   disabled={actionLoading}
                   className="w-full bg-neon-primary hover:bg-neon-deep text-brand-ink font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50"
                 >
                   <FileText className="w-4 h-4" />
-                  Editar O.S. (peças e serviços)
+                  {order.status === 'COMPLETED' ? 'Reabrir e editar O.S.' : 'Editar peças e serviços'}
                 </button>
               )}
 
@@ -1000,6 +1000,7 @@ export default function WorkOrderDetailPage() {
       {editOpen && order && (
         <EditWorkOrderModal
           order={order}
+          status={order.status}
           mechanics={mech.mechanics}
           onClose={() => setEditOpen(false)}
           onSaved={() => {
