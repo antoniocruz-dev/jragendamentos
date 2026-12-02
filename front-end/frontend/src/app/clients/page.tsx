@@ -114,7 +114,7 @@ export default function ClientsPage() {
   // Busca e paginação no servidor (só a página visível trafega)
   useEffect(() => {
     const ctrl = new AbortController();
-    const params = new URLSearchParams({ page: String(page), pageSize: '12' });
+    const params = new URLSearchParams({ page: String(page), pageSize: '10' });
     if (search) params.set('q', search);
     fetchApi<Page<Client>>(`/clients?${params}`, { signal: ctrl.signal })
       .then((d) => {

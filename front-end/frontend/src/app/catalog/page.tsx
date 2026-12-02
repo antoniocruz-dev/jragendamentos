@@ -6,7 +6,7 @@ import { fetchApi } from '@/services/api';
 import { useAuth } from '@/services/auth';
 import { canManageRecords } from '@/services/permissions';
 import { useSearchParams } from 'next/navigation';
-import { ActionBtn, Field, FormError, Modal, ModalActions, errorMessage, inputCls } from '@/components/crud';
+import { ActionBtn, Field, FormError, Modal, ModalActions, TablePager, errorMessage, inputCls, usePaged } from '@/components/crud';
 
 interface ServiceItem {
   id: string;
@@ -101,6 +101,9 @@ export default function CatalogPage() {
   const visibleProducts = products.filter(
     (p) => !term || p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term),
   );
+  const pagedServices = usePaged(visibleServices);
+  const pagedProducts = usePaged(visibleProducts);
+  const pager = tab === 'services' ? pagedServices.pager : pagedProducts.pager;
 
   return (
     <div className="min-h-full bg-surface-offwhite text-brand-ink px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
@@ -174,7 +177,7 @@ export default function CatalogPage() {
                   {visibleServices.length === 0 && (
                     <tr><td colSpan={5} className="p-8 text-center text-brand-graphite">Nenhum serviço cadastrado.</td></tr>
                   )}
-                  {visibleServices.map((s) => (
+                  {pagedServices.items.map((s) => (
                     <tr key={s.id} className={s.isActive ? '' : 'opacity-60'}>
                       <td className="py-3 px-3 sm:px-4">
                         <div className="font-semibold text-brand-ink">{s.name}</div>
@@ -217,7 +220,7 @@ export default function CatalogPage() {
                   {visibleProducts.length === 0 && (
                     <tr><td colSpan={6} className="p-8 text-center text-brand-graphite">Nenhuma peça cadastrada.</td></tr>
                   )}
-                  {visibleProducts.map((p) => {
+                  {pagedProducts.items.map((p) => {
                     const low = p.stockQuantity <= p.minStock;
                     return (
                       <tr key={p.id} className={p.isActive ? '' : 'opacity-60'}>
@@ -258,6 +261,7 @@ export default function CatalogPage() {
             )}
           </div>
         )}
+        {!loading && <TablePager {...pager} />}
       </div>
 
       {editingService !== undefined && (

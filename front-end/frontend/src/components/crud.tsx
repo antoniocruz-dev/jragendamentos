@@ -318,3 +318,32 @@ export function Pagination({
     </div>
   );
 }
+
+/** Tamanho padrão das páginas de todas as tabelas do sistema. */
+export const TABLE_PAGE_SIZE = 10;
+
+/**
+ * Paginação local de uma lista já carregada (tabelas sem paginação na API).
+ * Volta para a última página válida quando a lista encolhe (filtro, exclusão).
+ */
+export function usePaged<T>(list: readonly T[] | null | undefined, pageSize = TABLE_PAGE_SIZE) {
+  const [page, setPage] = useState(1);
+  const total = list?.length ?? 0;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const current = Math.min(page, pages);
+  const items = (list ?? []).slice((current - 1) * pageSize, current * pageSize);
+  return {
+    items,
+    pager: { page: current, pages, total, pageSize, onPage: setPage },
+  };
+}
+
+/** Rodapé de paginação para usar logo abaixo de uma tabela paginada com `usePaged`. */
+export function TablePager(props: { page: number; pages: number; total: number; pageSize: number; onPage: (p: number) => void }) {
+  if (props.total <= props.pageSize) return null;
+  return (
+    <div className="px-3 py-2 border-t border-line-soft">
+      <Pagination {...props} />
+    </div>
+  );
+}

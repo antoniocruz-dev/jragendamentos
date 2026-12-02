@@ -25,17 +25,26 @@ body {
 body:has([data-bottom-nav]) {
   padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
 }
+/* Celular/tablet: espaço para o botão do menu (canto inferior direito) não cobrir o fim da página */
+body:has([data-menu-fab]) {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
 @media (min-width: 1024px) {
-  body:has([data-bottom-nav]) {
+  body:has([data-bottom-nav]),
+  body:has([data-menu-fab]) {
     padding-bottom: 0;
   }
-  /* Notebook/desktop: a barra lateral fixa da equipe ocupa 16rem à esquerda */
+  /* Notebook/desktop: a barra lateral fixa da equipe ocupa 16rem à esquerda (5rem recolhida) */
   body:has([data-sidebar]) {
     padding-left: 16rem;
+    transition: padding-left 0.2s;
+  }
+  body:has([data-sidebar='collapsed']) {
+    padding-left: 5rem;
   }
 }
 
-/* Âncoras e campos focados não ficam escondidos sob a barra superior fixa */
+/* Âncoras e campos focados não ficam escondidos sob cabeçalhos fixos */
 html {
   scroll-padding-top: calc(4rem + env(safe-area-inset-top));
 }
@@ -126,6 +135,16 @@ html {
   --animate-logo-in: logo-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-drawer-in: drawer-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-backdrop-in: backdrop-in 0.2s ease-out both;
+  --animate-drawer-in-left: drawer-in-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes drawer-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
 
   @keyframes drawer-in {
     from {

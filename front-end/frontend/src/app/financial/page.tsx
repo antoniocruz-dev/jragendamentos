@@ -25,7 +25,7 @@ import { ErrorState, ListSkeleton } from '@/components/feedback';
 import { toast } from '@/components/feedback';
 import { useAuth } from '@/services/auth';
 import { canManageRecords } from '@/services/permissions';
-import { ActionBtn, Field, FormError, Modal, ModalActions, errorMessage, inputCls } from '@/components/crud';
+import { ActionBtn, Field, FormError, Modal, ModalActions, TablePager, errorMessage, inputCls, usePaged } from '@/components/crud';
 import { CommissionReceiptModal } from '@/components/financial/CommissionReceiptModal';
 import {
   GROUP_LABELS,
@@ -340,6 +340,7 @@ function Card({ label, value, hint, tone = 'neutral' }: { label: string; value: 
 // ==========================================
 
 function SummaryTab({ report }: { report: FinancialReport }) {
+  const pagedPeriods = usePaged(report.periods);
   const s = report.summary;
   const st = report.settings;
   const dre: { label: string; value: number | null; strong?: boolean; hint?: string }[] = [
@@ -409,7 +410,7 @@ function SummaryTab({ report }: { report: FinancialReport }) {
                 {report.periods.length === 0 && (
                   <tr><td colSpan={9} className="px-3 py-6 text-center text-brand-steel">Nenhum faturamento ou despesa no período.</td></tr>
                 )}
-                {report.periods.map((p) => (
+                {pagedPeriods.items.map((p) => (
                   <tr key={p.key}>
                     <td className="px-3 py-2 whitespace-nowrap text-brand-ink">{p.label}</td>
                     <td className="px-3 py-2">{p.orders}</td>
@@ -440,6 +441,7 @@ function SummaryTab({ report }: { report: FinancialReport }) {
               )}
             </table>
           </div>
+          <TablePager {...pagedPeriods.pager} />
         </section>
       </div>
 
@@ -459,6 +461,7 @@ function SummaryTab({ report }: { report: FinancialReport }) {
 
 function OrdersTab({ report, isManager, onChanged }: { report: FinancialReport; isManager: boolean; onChanged: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const pagedOrders = usePaged(report.orders);
   const s = report.summary;
 
   async function closingPdf(id: string) {
@@ -498,7 +501,7 @@ function OrdersTab({ report, isManager, onChanged }: { report: FinancialReport; 
           </thead>
           <tbody className="divide-y divide-line-soft/80 tabular-nums">
             {report.orders.length === 0 && <tr><td colSpan={cols.length} className="py-8 text-center text-brand-steel">Nenhuma OS faturada com esses filtros.</td></tr>}
-            {report.orders.map((o) => (
+            {pagedOrders.items.map((o) => (
               <tr key={o.id} className="hover:bg-surface-muted/40">
                 <td className="px-2.5 py-2 whitespace-nowrap">{brDate(o.date)}</td>
                 <td className="px-2.5 py-2 font-mono font-bold text-brand-graphite"><Link href={`/os/${o.id}`}>#{o.code}</Link></td>
@@ -545,6 +548,7 @@ function OrdersTab({ report, isManager, onChanged }: { report: FinancialReport; 
           )}
         </table>
       </div>
+      <TablePager {...pagedOrders.pager} />
     </section>
   );
 }
@@ -604,27 +608,7 @@ function MechanicsTab({ report, staff, meta, onChanged }: { report: FinancialRep
               </button>
             )}
           </div>
-          {m.items.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs tabular-nums">
-                <thead className="uppercase text-brand-graphite bg-surface-offwhite/60">
-                  <tr><th className="px-3 py-2 text-left">Data</th><th className="px-3 py-2 text-left">OS</th><th className="px-3 py-2 text-left">Veículo / Placa</th><th className="px-3 py-2 text-left">Serviço</th><th className="px-3 py-2 text-right">Mão de obra</th><th className="px-3 py-2 text-right">Comissão</th></tr>
-                </thead>
-                <tbody className="divide-y divide-line-soft/80">
-                  {m.items.map((it) => (
-                    <tr key={it.id}>
-                      <td className="px-3 py-1.5">{brDate(it.date)}</td>
-                      <td className="px-3 py-1.5 font-mono text-brand-graphite">#{it.code}</td>
-                      <td className="px-3 py-1.5">{it.vehicle}</td>
-                      <td className="px-3 py-1.5 text-brand-graphite">{it.services}</td>
-                      <td className="px-3 py-1.5 text-right">{brl(it.labor)}</td>
-                      <td className="px-3 py-1.5 text-right" title={`${it.commissionRate}%`}>{brl(it.commission)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          {m.items.length > 0 && <MechanicItemsTable items={m.items} />}
         </section>
       ))}
       {paying && (
@@ -662,9 +646,37 @@ function MechanicsTab({ report, staff, meta, onChanged }: { report: FinancialRep
 // Despesas
 // ==========================================
 
+/** Serviços de um mecânico no período, de 10 em 10. */
+function MechanicItemsTable({ items }: { items: FinancialReport['mechanics'][number]['items'] }) {
+  const paged = usePaged(items);
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs tabular-nums">
+        <thead className="uppercase text-brand-graphite bg-surface-offwhite/60">
+          <tr><th className="px-3 py-2 text-left">Data</th><th className="px-3 py-2 text-left">OS</th><th className="px-3 py-2 text-left">Veículo / Placa</th><th className="px-3 py-2 text-left">Serviço</th><th className="px-3 py-2 text-right">Mão de obra</th><th className="px-3 py-2 text-right">Comissão</th></tr>
+        </thead>
+        <tbody className="divide-y divide-line-soft/80">
+          {paged.items.map((it) => (
+            <tr key={it.id}>
+              <td className="px-3 py-1.5">{brDate(it.date)}</td>
+              <td className="px-3 py-1.5 font-mono text-brand-graphite">#{it.code}</td>
+              <td className="px-3 py-1.5">{it.vehicle}</td>
+              <td className="px-3 py-1.5 text-brand-graphite">{it.services}</td>
+              <td className="px-3 py-1.5 text-right">{brl(it.labor)}</td>
+              <td className="px-3 py-1.5 text-right" title={`${it.commissionRate}%`}>{brl(it.commission)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <TablePager {...paged.pager} />
+    </div>
+  );
+}
+
 function ExpensesTab({ report, staff, meta, isManager, onChanged }: { report: FinancialReport; staff: StaffOption[]; meta: FinancialMeta | null; isManager: boolean; onChanged: () => void }) {
   const [editing, setEditing] = useState<ExpenseRow | null | undefined>(undefined);
   const e = report.expenses;
+  const pagedExpenses = usePaged(e.rows);
 
   // Contas a pagar (PENDING): vêm de /financial/payables, não do relatório (só despesas pagas)
   const expenseParam = useSearchParams().get('expense');
@@ -782,7 +794,7 @@ function ExpensesTab({ report, staff, meta, isManager, onChanged }: { report: Fi
           </thead>
           <tbody className="divide-y divide-line-soft/80 tabular-nums">
             {e.rows.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-brand-steel">Nenhuma despesa lançada no período.</td></tr>}
-            {e.rows.map((x) => (
+            {pagedExpenses.items.map((x) => (
               <tr key={x.id}>
                 <td className="px-3 py-2 whitespace-nowrap">{brDate(x.date)}</td>
                 <td className="px-3 py-2 text-brand-ink">{x.description}{x.beneficiary && <span className="text-brand-steel"> • {x.beneficiary}</span>}</td>
@@ -800,6 +812,7 @@ function ExpensesTab({ report, staff, meta, isManager, onChanged }: { report: Fi
             ))}
           </tbody>
         </table>
+        <TablePager {...pagedExpenses.pager} />
       </section>
 
       {e.byCategory.length > 0 && (

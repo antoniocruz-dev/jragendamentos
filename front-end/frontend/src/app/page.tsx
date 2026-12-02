@@ -292,7 +292,7 @@ function Dashboard() {
               Visão do período. Clique numa fatia ou na legenda para abrir a tela correspondente.
             </p>
           </div>
-          {/* "Nova OS" fica na navegação (botão central no celular, destaque na barra lateral) */}
+          {/* "Nova Ordem de Serviço" fica só no menu (grupo Operação) */}
         </header>
 
         {/* Filtro de período */}

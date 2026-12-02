@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { fetchApi } from '@/services/api';
 import { toast } from '@/components/feedback';
+import { TablePager, usePaged } from '@/components/crud';
 import { useAuth } from '@/services/auth';
 import { PROFILE_LABELS, PROFILE_ORDER, type StaffProfile } from '@/services/permissions';
 
@@ -111,6 +112,7 @@ function UsersTab() {
   const iAmAdmin = me?.profile === 'ADMINISTRADOR';
 
   const [users, setUsers] = useState<TeamUser[]>([]);
+  const pagedUsers = usePaged(users);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -209,7 +211,7 @@ function UsersTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft/80">
-                {users.map((u) => {
+                {pagedUsers.items.map((u) => {
                   const isSelf = u.id === me?.id;
                   // Gerente Geral não mexe em contas de Administrador
                   const locked = u.profile === 'ADMINISTRADOR' && !iAmAdmin;
@@ -350,6 +352,7 @@ function UsersTab() {
                 })}
               </tbody>
             </table>
+            <TablePager {...pagedUsers.pager} />
           </div>
         )}
       </div>

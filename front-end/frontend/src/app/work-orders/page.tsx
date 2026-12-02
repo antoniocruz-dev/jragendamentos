@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ClipboardList, Play, CheckCircle, Share2, Eye, PlusCircle, UserCog, UserX } from 'lucide-react';
+import { ClipboardList, Play, CheckCircle, Share2, Eye, UserCog, UserX } from 'lucide-react';
 import { useMechanics } from '@/components/mechanic/MechanicSelect';
 import { fieldCls } from '@/components/ui';
 import { useSearchParams } from 'next/navigation';
@@ -15,7 +15,6 @@ import {
   Pagination,
   SearchInput,
   errorMessage,
-  primaryBtnCls,
   useDebouncedValue,
   type Page,
 } from '@/components/crud';
@@ -47,7 +46,7 @@ interface WorkOrder {
 
 type WorkOrderPage = Page<WorkOrder> & { counts: Record<string, number> };
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 const money = (v: string | number) => `R$ ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
 const statusOf = (status: string) =>
   STATUS_CONFIG[status] || { label: status, bg: 'bg-surface-muted', text: 'text-brand-graphite', border: 'border-line' };
@@ -242,12 +241,6 @@ export default function WorkOrdersGeneralPage() {
         icon={ClipboardList}
         title="Ordens de Serviço"
         description="Fluxo operacional, autorizações de clientes e liberação de veículos."
-        actions={
-          <Link href="/work-orders/new" className={primaryBtnCls}>
-            <PlusCircle className="w-5 h-5" />
-            Nova OS
-          </Link>
-        }
       />
 
       {/* Busca + abas de status (rolagem horizontal no celular, com contagem por status) */}
