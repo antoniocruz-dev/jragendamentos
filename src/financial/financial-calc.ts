@@ -14,8 +14,10 @@ import { Prisma } from '@prisma/client';
  * - Total faturado            = venda de peças + mão de obra  (= valor final da OS)
  * - Lucro bruto da oficina    = lucro das peças + mão de obra (= total faturado − custo das peças)
  * - ISS                       = mão de obra × alíquota de ISS da OS (peças: ICMS, fora da base do ISS)
- * - Comissão do mecânico      = 50% do valor de cada serviço, para o mecânico daquele serviço
- *                               (serviço sem mecânico próprio: responsável da OS). COMMISSION_RATE.
+ * - Comissão do mecânico      = % do mecânico × valor de cada serviço dele
+ *                               (serviço sem mecânico próprio: responsável da OS). A % de cada mecânico
+ *                               fica em users.commission_rate (padrão 50%) e é congelada em cada item no
+ *                               faturamento; OS antigas já faturadas sem % congelada usam COMMISSION_RATE.
  * - Resultado da OS           = lucro bruto − ISS − comissão
  *
  * Todos os valores são arredondados a centavos (meio para cima) por OS e só depois somados,
@@ -29,7 +31,7 @@ export const round2 = (v: Dec) => v.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF
 export const pct = (base: Dec, rate: Dec) => round2(base.mul(rate).div(100));
 export const money = (v: Dec) => Number(round2(v).toFixed(2));
 
-/** Comissão do mecânico responsável: 50% da mão de obra, fixa (regra da oficina). */
+/** Comissão padrão (%): vale para OS antigas faturadas sem % congelada e para mecânico sem % conhecida. */
 export const COMMISSION_RATE = new Prisma.Decimal(50);
 
 export interface OrderInput {
@@ -45,14 +47,31 @@ export interface OrderInput {
     unitCost: Prisma.Decimal.Value;
     totalPrice?: Prisma.Decimal.Value;
     mechanicId?: string | null;
+    /** % congelada no faturamento (só serviços). */
+    commissionRate?: Prisma.Decimal.Value | null;
   }[];
+  /** % atual de cada mecânico (users.commission_rate), para prévias de OS ainda não faturadas. */
+  currentRates?: Map<string, Dec>;
 }
 
-/** Parte de um mecânico na OS: mão de obra dos serviços dele e a comissão (50% dela). */
+/** Parte de um mecânico na OS: mão de obra dos serviços dele, a % dele e a comissão. */
 export interface MechanicShare {
   mechanicId: string;
   labor: Dec;
+  rate: Dec;
   commission: Dec;
+}
+
+/**
+ * % de comissão de um mecânico na OS: a congelada nos serviços dele no faturamento; senão a atual
+ * (prévia de OS não faturada); senão COMMISSION_RATE (OS antigas, faturadas antes da % por mecânico).
+ */
+function rateFor(o: OrderInput, mechanicId: string): Dec {
+  const frozen = o.items.find(
+    (i) => i.itemType === 'SERVICE' && (i.mechanicId || o.operatorId) === mechanicId && i.commissionRate != null,
+  );
+  if (frozen) return D(frozen.commissionRate);
+  return o.currentRates?.get(mechanicId) ?? COMMISSION_RATE;
 }
 
 /**
@@ -136,13 +155,14 @@ export function computeOrder(o: OrderInput): OrderFinancials {
 
   const issRate = D(o.issRate);
   const iss = pct(labor, issRate);
-  // Comissão: 50% do valor de cada serviço para o mecânico daquele serviço (arredondada por mecânico)
-  const byMechanic: MechanicShare[] = [...laborByMechanic(o, grossServices, labor)].map(([mechanicId, l]) => ({
-    mechanicId,
-    labor: l,
-    commission: pct(l, COMMISSION_RATE),
-  }));
-  const commissionRate = byMechanic.length ? COMMISSION_RATE : ZERO;
+  // Comissão: % de cada mecânico sobre o valor dos serviços dele (arredondada por mecânico)
+  const byMechanic: MechanicShare[] = [...laborByMechanic(o, grossServices, labor)].map(([mechanicId, l]) => {
+    const rate = rateFor(o, mechanicId);
+    return { mechanicId, labor: l, rate, commission: pct(l, rate) };
+  });
+  // % da OS: a do responsável (ou do primeiro mecânico); o detalhe por mecânico fica em byMechanic
+  const main = byMechanic.find((m) => m.mechanicId === o.operatorId) ?? byMechanic[0];
+  const commissionRate = main ? main.rate : ZERO;
   const commission = byMechanic.reduce((acc, m) => acc.add(m.commission), ZERO);
   const netResult = grossProfit.sub(iss).sub(commission);
 

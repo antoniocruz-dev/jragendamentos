@@ -31,6 +31,7 @@ import { fetchApi } from '@/services/api';
 import { toast } from '@/components/feedback';
 import { isPrivilegedUser, useAuth } from '@/services/auth';
 import { AssignMechanicModal } from '@/components/mechanic/AssignMechanicModal';
+import { EditWorkOrderModal } from '@/components/work-orders/EditWorkOrderModal';
 import { ServiceMechanicSelect } from '@/components/mechanic/ServiceMechanicSelect';
 import { useMechanics } from '@/components/mechanic/MechanicSelect';
 
@@ -110,11 +111,15 @@ export default function WorkOrderDetailPage() {
   const [billingOpen, setBillingOpen] = useState(false);
   // Mecânico responsável: Administrador e Gerente Geral atribuem/trocam até a OS ser faturada
   const [assignOpen, setAssignOpen] = useState(false);
+  // Edição de peças e serviços: OS reaberta, Administrador e Gerente Geral (volta para Orçamento)
+  const [editOpen, setEditOpen] = useState(false);
   const canAssignMechanic = isStaff && isPrivilegedUser(user);
 
   const [order, setOrder] = useState<WorkOrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
   // Mecânico de cada serviço: mesmos cargos, até a OS ser faturada ou cancelada
+  const canEditReopened =
+    canReopen && !!order && (order.reopenCount ?? 0) > 0 && ['IN_PROGRESS', 'WAITING_PARTS', 'TESTING', 'QUOTE'].includes(order.status);
   const canEditItemMechanic = canAssignMechanic && !!order && order.status !== 'BILLED' && order.status !== 'CANCELLED';
   const mech = useMechanics(canAssignMechanic);
   const [error, setError] = useState<string | null>(null);
@@ -568,7 +573,7 @@ export default function WorkOrderDetailPage() {
                   <li key={o.id} className="text-sm bg-surface-white/60 p-3 rounded-lg border border-line-soft">
                     <div className="flex flex-wrap justify-between gap-2 text-xs text-brand-graphite">
                       <span className="font-semibold text-brand-graphite">
-                        {o.authorName} · {o.type === 'ORCAMENTO_CLIENTE' ? 'Cliente' : o.type === 'REABERTURA' ? 'Reabertura' : o.type === 'ATRIBUICAO_MECANICO' ? 'Atribuição de mecânico' : 'Mecânico'}
+                        {o.authorName} · {o.type === 'ORCAMENTO_CLIENTE' ? 'Cliente' : o.type === 'REABERTURA' ? 'Reabertura' : o.type === 'ATRIBUICAO_MECANICO' ? 'Atribuição de mecânico' : o.type === 'ALTERACAO_ORCAMENTO' ? 'Alteração do orçamento' : 'Mecânico'}
                       </span>
                       <span>{new Date(o.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
                     </div>
@@ -817,6 +822,18 @@ export default function WorkOrderDetailPage() {
                 </>
               )}
 
+              {/* OS reaberta: editar peças, serviços e desconto (volta para Orçamento) */}
+              {canEditReopened && (
+                <button
+                  onClick={() => setEditOpen(true)}
+                  disabled={actionLoading}
+                  className="w-full bg-neon-primary hover:bg-neon-deep text-brand-ink font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                >
+                  <FileText className="w-4 h-4" />
+                  Editar O.S. (peças e serviços)
+                </button>
+              )}
+
               {/* Concluída: Administrador/Gerente Geral reabrem sem limite (justificativa obrigatória) */}
               {canReopen && order.status === 'COMPLETED' && (
                 <button
@@ -979,6 +996,18 @@ export default function WorkOrderDetailPage() {
           )}
         </div>
       </div>
+
+      {editOpen && order && (
+        <EditWorkOrderModal
+          order={order}
+          mechanics={mech.mechanics}
+          onClose={() => setEditOpen(false)}
+          onSaved={() => {
+            setEditOpen(false);
+            loadOrderDetails();
+          }}
+        />
+      )}
 
       {assignOpen && order && (
         <AssignMechanicModal

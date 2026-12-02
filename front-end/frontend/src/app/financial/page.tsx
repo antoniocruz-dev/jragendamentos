@@ -571,7 +571,7 @@ function MechanicsTab({ report, staff, meta, onChanged }: { report: FinancialRep
       </div>
       {report.mechanics.length === 0 && <Box>Nenhuma produção ou pagamento de comissão no período.</Box>}
       <p className="text-xs text-brand-steel">
-        Comissão fixa de 50% sobre a mão de obra (os descontos são só em peças e não reduzem a comissão).
+        Comissão de cada mecânico (definida na tela Equipe, padrão 50%) sobre a mão de obra dos serviços dele, congelada no faturamento (os descontos são só em peças e não reduzem a comissão).
         &quot;Pago no período&quot; soma as despesas da categoria &quot;Pagamento de comissão&quot;.
       </p>
       {report.mechanics.map((m) => (

@@ -57,6 +57,7 @@ enum ObservationType {
   TECNICA_MECANICO // Nota técnica do mecânico
   REABERTURA // Justificativa de reabertura
   ATRIBUICAO_MECANICO // Atribuição/troca do mecânico responsável
+  ALTERACAO_ORCAMENTO // Alteração de peças/serviços de uma OS reaberta (volta para orçamento)
 }
 
 /// Papel de quem escreveu a observação (CLIENTE, MECANICO, GESTOR, ADMIN)
@@ -358,6 +359,8 @@ model WorkOrderItem {
   totalPrice Decimal @map("total_price") @db.Decimal(10, 2)
   // Custo unitário da peça no momento da OS (custo de saída). Serviços: 0
   unitCost   Decimal @default(0) @map("unit_cost") @db.Decimal(10, 2)
+  /// Comissão (%) do mecânico deste serviço, congelada no faturamento. Vazio: OS não faturada (ou antiga: 50%).
+  commissionRate Decimal? @map("commission_rate") @db.Decimal(5, 2)
 
   workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
   service   Service?  @relation(fields: [serviceId], references: [id], onDelete: Restrict)

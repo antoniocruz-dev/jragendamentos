@@ -77,6 +77,11 @@ export class TeamService {
       throw new ForbiddenException('Somente um Administrador pode alterar outro Administrador.');
     }
     if (dto.profile) this.assertCanAssignProfile(actor, dto.profile);
+    // Comissão (%): só Administrador e Gerente Geral alteram
+    const managerProfiles: string[] = [StaffProfile.ADMINISTRADOR, StaffProfile.GERENTE_GERAL];
+    if (dto.commissionRate !== undefined && !managerProfiles.includes(actor.profile ?? '')) {
+      throw new ForbiddenException('Somente Administrador ou Gerente Geral podem alterar a comissão.');
+    }
 
     // Evita que o gestor se tranque fora do sistema
     if (isSelf && dto.isActive === false) {

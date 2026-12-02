@@ -3,6 +3,7 @@ import {
   Post,
   Get,
   Patch,
+  Put,
   Param,
   Body,
   Query,
@@ -11,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { WorkOrdersService } from './work-orders.service.js';
 import { CreateWorkOrderDto } from './dto/create-work-order.dto.js';
+import { UpdateWorkOrderDto } from './dto/update-work-order.dto.js';
 import { UpdateWorkOrderStatusDto } from './dto/update-status.dto.js';
 import { CustomerDecisionDto } from './dto/customer-decision.dto.js';
 import { WorkOrderStatus } from '@prisma/client';
@@ -56,6 +58,19 @@ export class WorkOrdersController {
   @Get('mechanics')
   listMechanics() {
     return this.workOrdersService.listMechanics();
+  }
+
+  /**
+   * Edita uma OS reaberta (Administrador e Gerente Geral): relato, notas, desconto, peças e serviços.
+   * A OS volta para Orçamento e o cliente aprova de novo; as peças voltam ao estoque até lá.
+   */
+  @Put(':id')
+  update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ValidationPipe({ transform: true, whitelist: true })) dto: UpdateWorkOrderDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.workOrdersService.updateReopened(id, dto, user);
   }
 
   /** Atribui ou troca o mecânico responsável (Administrador e Gerente Geral; OS não faturada). */

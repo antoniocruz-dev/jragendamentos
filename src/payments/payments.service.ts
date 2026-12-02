@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { isValidMercadoPagoSignature } from './webhook-signature.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { COMMISSION_RATE } from '../financial/financial-calc.js';
+import { freezeCommissionRates } from '../financial/commission.js';
 import { MercadoPagoService } from './providers/mercado-pago.service.js';
 import {
   WorkOrderStatus,
@@ -166,8 +166,6 @@ export class PaymentsService {
             billedAt: new Date(),
             paymentMethod: PaymentMethod.PIX,
             issRate: (await tx.financialSettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } })).issRate,
-            // Comissão fixa de 50% sobre a mão de obra (regra da oficina)
-            commissionRate: workOrder.operatorId ? COMMISSION_RATE : null,
           },
         });
         if (billed.count !== 1) {
@@ -179,6 +177,9 @@ export class PaymentsService {
           });
           return { received: true, already_processed: true };
         }
+        // Comissão: congela a % de cada mecânico nos serviços (mudar a % depois não altera esta OS)
+        const commissionRate = await freezeCommissionRates(tx, workOrder.id, workOrder.operatorId);
+        await tx.workOrder.update({ where: { id: workOrder.id }, data: { commissionRate } });
 
         // 2. Lança a entrada automática no fluxo de caixa
         await tx.cashTransaction.create({

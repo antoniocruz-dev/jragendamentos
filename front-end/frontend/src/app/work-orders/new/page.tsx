@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -9,11 +9,8 @@ import {
   CheckCircle,
   DollarSign,
   FileText,
-  Minus,
   Package,
-  Plus,
   Search,
-  Trash2,
   UserCog,
   Wrench,
 } from 'lucide-react';
@@ -21,6 +18,7 @@ import { fetchApi } from '@/services/api';
 import { isPrivilegedUser, useAuth } from '@/services/auth';
 import { MechanicSelect, useMechanics, type MechanicOption } from '@/components/mechanic/MechanicSelect';
 import { errorMessage as errMsg } from '@/components/crud';
+import { CatalogPicker, QtyStepper, RemoveButton, brlCents as brl, toCents, useCatalog, type CatalogOption } from '@/components/work-orders/item-controls';
 import { Field, fieldCls } from '@/components/ui';
 import { cn } from '@/lib/cn';
 
@@ -51,15 +49,6 @@ interface SelectedItem {
   mechanicId: string;
 }
 
-interface CatalogOption {
-  id: string;
-  name: string;
-  cents: number;
-  stock?: number;
-}
-
-const toCents = (v: string | number) => Math.round(Number(v) * 100);
-const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 /** Cabeçalho numerado de cada etapa do formulário. */
 function Section({
@@ -94,110 +83,11 @@ function Section({
   );
 }
 
-/** Quantidade com botões − / + (alvo de toque de 44px). */
-function QtyStepper({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
-  return (
-    <div className="inline-flex h-11 items-stretch rounded-xl border border-line bg-surface-white" role="group" aria-label={label}>
-      <button
-        type="button"
-        onClick={() => onChange(Math.max(1, value - 1))}
-        disabled={value <= 1}
-        className="w-10 grid place-items-center text-brand-graphite disabled:opacity-40"
-        aria-label="Diminuir quantidade"
-      >
-        <Minus className="w-4 h-4" />
-      </button>
-      <input
-        type="number"
-        inputMode="numeric"
-        min={1}
-        value={value}
-        onChange={(e) => onChange(Math.max(1, parseInt(e.target.value) || 1))}
-        className="w-12 bg-transparent text-center text-sm font-semibold text-brand-ink focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-        aria-label={label}
-      />
-      <button
-        type="button"
-        onClick={() => onChange(value + 1)}
-        className="w-10 grid place-items-center text-brand-graphite"
-        aria-label="Aumentar quantidade"
-      >
-        <Plus className="w-4 h-4" />
-      </button>
-    </div>
-  );
-}
-
-function RemoveButton({ onClick, name }: { onClick: () => void; name: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="h-11 w-11 shrink-0 grid place-items-center rounded-xl text-red-700 hover:bg-red-500/10 transition-colors"
-      title={`Remover ${name}`}
-      aria-label={`Remover ${name}`}
-    >
-      <Trash2 className="w-4 h-4" />
-    </button>
-  );
-}
-
-/** Seletor "adicionar do catálogo": escolheu, adiciona e volta para o placeholder. */
-function CatalogPicker({
-  label,
-  placeholder,
-  options,
-  onPick,
-  describe,
-}: {
-  label: string;
-  placeholder: string;
-  options: CatalogOption[];
-  onPick: (o: CatalogOption) => void;
-  describe: (o: CatalogOption) => string;
-}) {
-  const id = useId();
-  return (
-    <Field label={label} htmlFor={id}>
-      <select
-        id={id}
-        value=""
-        onChange={(e) => {
-          const o = options.find((x) => x.id === e.target.value);
-          if (o) onPick(o);
-        }}
-        className={fieldCls}
-      >
-        <option value="" disabled>
-          {options.length ? placeholder : 'Nada cadastrado no catálogo'}
-        </option>
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {describe(o)}
-          </option>
-        ))}
-      </select>
-    </Field>
-  );
-}
-
 export default function NewWorkOrderPage() {
   const router = useRouter();
 
   // Catálogo ativo (cadastrado na tela Peças & Serviços)
-  const [availableServices, setAvailableServices] = useState<CatalogOption[]>([]);
-  const [availableProducts, setAvailableProducts] = useState<CatalogOption[]>([]);
-
-  useEffect(() => {
-    fetchApi<{ id: string; name: string; basePrice: string }[]>('/catalog/services')
-      .then((list) => setAvailableServices(list.map((s) => ({ id: s.id, name: s.name, cents: toCents(s.basePrice) }))))
-      .catch(() => setAvailableServices([]));
-    fetchApi<{ id: string; name: string; salePrice: string; stockQuantity: number }[]>('/catalog/products')
-      .then((list) =>
-        setAvailableProducts(list.map((p) => ({ id: p.id, name: p.name, cents: toCents(p.salePrice), stock: p.stockQuantity }))),
-      )
-      .catch(() => setAvailableProducts([]));
-  }, []);
+  const { services: availableServices, products: availableProducts } = useCatalog();
 
   // Busca de veículo/cliente
   const [plateInput, setPlateInput] = useState('');

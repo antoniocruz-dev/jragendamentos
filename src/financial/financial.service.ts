@@ -1,3 +1,4 @@
+import { currentCommissionRates } from './commission.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, RefundStatus, TransactionType, TransactionStatus, UserRole, WorkOrderStatus } from '@prisma/client';
 import { returnWorkOrderStock } from '../common/stock.js';
@@ -100,7 +101,7 @@ export function involvesMechanic(mechanicId: string): Prisma.WorkOrderWhereInput
 }
 
 /** Campos dos itens que o cálculo da OS (computeOrder) precisa, incluindo o mecânico de cada serviço. */
-const CALC_ITEM_SELECT = { itemType: true, quantity: true, unitCost: true, totalPrice: true, mechanicId: true } as const;
+const CALC_ITEM_SELECT = { itemType: true, quantity: true, unitCost: true, totalPrice: true, mechanicId: true, commissionRate: true } as const;
 
 @Injectable()
 export class FinancialService {
@@ -213,13 +214,14 @@ export class FinancialService {
       for (const i of serviceItems) if (i.mechanic) names.set(i.mechanic.id, i.mechanic.name);
 
       // Produção por mecânico: cada um com a mão de obra e a comissão dos serviços dele
-      const shares: { id: string | null; labor: Dec; commission: Dec }[] = f.byMechanic.map((s) => ({
+      const shares: { id: string | null; labor: Dec; rate: Dec; commission: Dec }[] = f.byMechanic.map((s) => ({
         id: s.mechanicId,
         labor: s.labor,
+        rate: s.rate,
         commission: s.commission,
       }));
       const unassigned = f.labor.sub(shares.reduce((acc, s) => acc.add(s.labor), ZERO));
-      if (unassigned.gt(0)) shares.push({ id: null, labor: unassigned, commission: ZERO });
+      if (unassigned.gt(0)) shares.push({ id: null, labor: unassigned, rate: ZERO, commission: ZERO });
       for (const s of shares) {
         if (filters.mechanicId && filters.mechanicId !== (s.id ?? 'none')) continue;
         const mKey = s.id ?? 'none';
@@ -230,7 +232,7 @@ export class FinancialService {
         m.totals.orders += 1;
         m.totals.labor = m.totals.labor.add(s.labor);
         m.totals.commission = m.totals.commission.add(s.commission);
-        const rate = s.id ? f.commissionRate : ZERO;
+        const rate = s.id ? s.rate : ZERO;
         m.rates.add(rate.toFixed(2));
         m.orders.push({
           id: o.id,
@@ -427,7 +429,7 @@ export class FinancialService {
       return map.get(id)!;
     };
     for (const o of orders) {
-      // Cada mecânico soma a comissão dos serviços dele (50% de cada serviço)
+      // Cada mecânico soma a comissão dos serviços dele (% congelada no faturamento)
       for (const s of computeOrder(o).byMechanic) {
         if (mechanicId && s.mechanicId !== mechanicId) continue;
         entry(s.mechanicId).commission = entry(s.mechanicId).commission.add(s.commission);
@@ -555,7 +557,7 @@ export class FinancialService {
     if (!o) throw new NotFoundException('Ordem de Serviço não encontrada.');
 
     const settings = await this.getSettings();
-    // OS ainda não faturada: prévia com a alíquota atual de ISS (a comissão é fixa em 50%)
+    // OS ainda não faturada: prévia com a alíquota atual de ISS e a % atual de cada mecânico
     const f = computeOrder({
       totalServices: o.totalServices,
       totalProducts: o.totalProducts,
@@ -563,6 +565,7 @@ export class FinancialService {
       issRate: o.issRate ?? settings.issRate,
       operatorId: o.operatorId,
       items: o.items,
+      currentRates: await currentCommissionRates(this.prisma),
     });
     const { byMechanic: _byMechanic, ...totals } = f;
 

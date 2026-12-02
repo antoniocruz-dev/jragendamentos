@@ -9,6 +9,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { parsePage, searchTerms, toPage } from '../common/pagination.js';
 import { CreateWorkOrderDto } from './dto/create-work-order.dto.js';
+import { UpdateWorkOrderDto } from './dto/update-work-order.dto.js';
 import { UpdateWorkOrderStatusDto } from './dto/update-status.dto.js';
 import { CustomerDecisionDto } from './dto/customer-decision.dto.js';
 import {
@@ -27,7 +28,7 @@ import {
   ObservationType,
 } from '@prisma/client';
 import { BillWorkOrderDto } from '../financial/dto/financial.dto.js';
-import { COMMISSION_RATE } from '../financial/financial-calc.js';
+import { clearCommissionRates, freezeCommissionRates } from '../financial/commission.js';
 import { CancelWorkOrderDto } from './dto/cancel-work-order.dto.js';
 import { MECHANIC_PROFILES, isPrivileged, observationRole } from '../common/roles.js';
 import { InsufficientStockError, reserveWorkOrderStock, returnWorkOrderStock, shortageText, type StockShortage } from '../common/stock.js';
@@ -51,6 +52,16 @@ export interface ApprovalResult {
   shortages: StockShortage[];
 }
 
+/** Status em que uma OS reaberta pode ter peças e serviços editados. */
+const REOPENED_EDITABLE: WorkOrderStatus[] = [
+  WorkOrderStatus.IN_PROGRESS,
+  WorkOrderStatus.WAITING_PARTS,
+  WorkOrderStatus.TESTING,
+  WorkOrderStatus.QUOTE,
+];
+
+const brl = (v: Prisma.Decimal) => v.toFixed(2).replace('.', ',');
+
 /** Mensagem da validação de desconto (desconto só em peças). */
 function discountMessage(totalProducts: Prisma.Decimal) {
   const limit = totalProducts.toFixed(2).replace('.', ',');
@@ -60,6 +71,45 @@ function discountMessage(totalProducts: Prisma.Decimal) {
 @Injectable()
 export class WorkOrdersService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Item novo com o preço (e custo, nas peças) atual do catálogo. Serviço ou peça inativa: 404.
+   * Usado na abertura e na edição da OS reaberta.
+   */
+  private async priceCatalogItem(
+    tx: Prisma.TransactionClient,
+    item: { itemType: WorkOrderItemType; serviceId?: string; productId?: string; quantity: number; mechanicId?: string },
+  ) {
+    if (item.itemType === WorkOrderItemType.SERVICE) {
+      if (!item.serviceId) throw new BadRequestException('O campo serviceId é obrigatório para itens do tipo SERVICE.');
+      const service = await tx.service.findUnique({ where: { id: item.serviceId } });
+      if (!service || !service.isActive) throw new NotFoundException(`Serviço ativo não encontrado para o ID: ${item.serviceId}`);
+      return {
+        itemType: WorkOrderItemType.SERVICE,
+        serviceId: service.id,
+        // Escolha explícita fica gravada (trocar o responsável depois não mexe neste serviço)
+        mechanicId: item.mechanicId || undefined,
+        quantity: item.quantity,
+        unitPrice: service.basePrice,
+        totalPrice: service.basePrice.mul(item.quantity),
+        unitCost: new Prisma.Decimal(0),
+        label: service.name,
+      };
+    }
+    if (!item.productId) throw new BadRequestException('O campo productId é obrigatório para itens do tipo PRODUCT.');
+    const product = await tx.product.findUnique({ where: { id: item.productId } });
+    if (!product || !product.isActive) throw new NotFoundException(`Produto ativo não encontrado para o ID: ${item.productId}`);
+    return {
+      itemType: WorkOrderItemType.PRODUCT,
+      productId: product.id,
+      quantity: item.quantity,
+      unitPrice: product.salePrice,
+      totalPrice: product.salePrice.mul(item.quantity),
+      // Custo de saída congelado na OS (base do custo das peças no financeiro)
+      unitCost: product.costPrice,
+      label: product.name,
+    };
+  }
 
   /** Quem está criando ou alterando a OS (para as travas de perfil do mecânico responsável). */
   async create(dto: CreateWorkOrderDto, actor?: { id: string; name: string; role: string; profile: StaffProfile | null }) {
@@ -114,59 +164,11 @@ export class WorkOrdersService {
       }> = [];
 
       for (const item of items) {
-        if (item.itemType === WorkOrderItemType.SERVICE) {
-          if (!item.serviceId) {
-            throw new BadRequestException('O campo serviceId é obrigatório para itens do tipo SERVICE.');
-          }
-
-          const service = await tx.service.findUnique({
-            where: { id: item.serviceId },
-          });
-
-          if (!service || !service.isActive) {
-            throw new NotFoundException(`Serviço ativo não encontrado para o ID: ${item.serviceId}`);
-          }
-
-          const itemTotal = service.basePrice.mul(item.quantity);
-          totalServices = totalServices.add(itemTotal);
-
-          itemsToCreate.push({
-            itemType: WorkOrderItemType.SERVICE,
-            serviceId: service.id,
-            // Escolha explícita fica gravada (trocar o responsável depois não mexe neste serviço)
-            mechanicId: item.mechanicId || undefined,
-            quantity: item.quantity,
-            unitPrice: service.basePrice,
-            totalPrice: itemTotal,
-            unitCost: new Prisma.Decimal(0),
-          });
-        } else if (item.itemType === WorkOrderItemType.PRODUCT) {
-          if (!item.productId) {
-            throw new BadRequestException('O campo productId é obrigatório para itens do tipo PRODUCT.');
-          }
-
-          const product = await tx.product.findUnique({
-            where: { id: item.productId },
-          });
-
-          if (!product || !product.isActive) {
-            throw new NotFoundException(`Produto ativo não encontrado para o ID: ${item.productId}`);
-          }
-
-          const itemTotal = product.salePrice.mul(item.quantity);
-          totalProducts = totalProducts.add(itemTotal);
-
-          itemsToCreate.push({
-            itemType: WorkOrderItemType.PRODUCT,
-            productId: product.id,
-            quantity: item.quantity,
-            unitPrice: product.salePrice,
-            totalPrice: itemTotal,
-            // Custo de saída congelado na OS (base do custo das peças no financeiro)
-            unitCost: product.costPrice,
-          });
-
-        }
+        const priced = await this.priceCatalogItem(tx, item);
+        if (priced.itemType === WorkOrderItemType.SERVICE) totalServices = totalServices.add(priced.totalPrice);
+        else totalProducts = totalProducts.add(priced.totalPrice);
+        const { label: _label, ...data } = priced;
+        itemsToCreate.push(data);
       }
 
       // Desconto: só nas peças, nunca na mão de obra (regra da oficina) — não pode passar do total de peças (422)
@@ -672,11 +674,13 @@ export class WorkOrdersService {
           finalAmount,
           operatorId: operator.id,
           issRate: settings.issRate,
-          commissionRate: COMMISSION_RATE, // comissão fixa de 50% sobre a mão de obra
           finishedAt: wo.finishedAt ?? paidAt,
         },
       });
       if (updated.count !== 1) throw new ConflictException('Esta OS já foi faturada por outra pessoa.');
+      // Comissão: congela a % de cada mecânico nos serviços (mudar a % depois não altera esta OS)
+      const commissionRate = await freezeCommissionRates(tx, id, operator.id);
+      await tx.workOrder.update({ where: { id }, data: { commissionRate } });
 
       await tx.cashTransaction.create({
         data: {
@@ -709,6 +713,7 @@ export class WorkOrdersService {
         data: { status: TransactionStatus.CANCELLED, notes: `Estornado: ${reason}` },
       });
       const previousNotes = wo.technicalNotes ? `${wo.technicalNotes}\n` : '';
+      await clearCommissionRates(tx, id);
       await tx.workOrder.update({
         where: { id },
         data: {
@@ -867,6 +872,130 @@ export class WorkOrdersService {
       });
       return { id: itemId, mechanic: mechanic ? { id: mechanic.id, name: mechanic.name } : null };
     });
+  }
+
+  // ==========================================
+  // EDIÇÃO DA OS REABERTA
+  // ==========================================
+
+  /**
+   * Edita uma OS reaberta (só Administrador e Gerente Geral): relato, notas, desconto, peças e serviços.
+   * A lista de itens enviada substitui a atual: itens com `id` mantêm preço e custo congelados (muda a
+   * quantidade e o mecânico); itens sem `id` entram com o preço atual do catálogo; os que faltarem saem.
+   * A OS volta para Orçamento (o cliente aprova de novo no portal) e, se as peças já tinham saído do
+   * estoque, elas voltam até a nova aprovação, que baixa o estoque com os itens novos.
+   */
+  async updateReopened(
+    id: string,
+    dto: UpdateWorkOrderDto,
+    user: { id: string; name: string; role: string; profile: StaffProfile | null },
+  ) {
+    if (!isPrivileged(user)) {
+      throw new ForbiddenException('Só Administrador e Gerente Geral podem editar uma OS reaberta.');
+    }
+    if (dto.items.length === 0) {
+      throw new BadRequestException('A Ordem de Serviço deve conter ao menos um item ou serviço.');
+    }
+    if (dto.items.some((i) => i.mechanicId && i.itemType !== WorkOrderItemType.SERVICE)) {
+      throw new BadRequestException('Só serviços recebem mecânico; peças não.');
+    }
+    const ids = dto.items.map((i) => i.id).filter((x): x is string => !!x);
+    if (new Set(ids).size !== ids.length) throw new BadRequestException('O mesmo item foi enviado duas vezes.');
+
+    await this.prisma.$transaction(async (tx) => {
+      // Trava a OS: duas edições (ou edição e aprovação) ao mesmo tempo não se sobrepõem
+      await tx.$queryRaw`SELECT id FROM "work_orders" WHERE id = ${id}::uuid FOR UPDATE`;
+      const wo = await tx.workOrder.findUnique({
+        where: { id },
+        include: { items: { include: { service: { select: { name: true } }, product: { select: { name: true } } } } },
+      });
+      if (!wo) throw new NotFoundException(`Ordem de Serviço com ID ${id} não encontrada.`);
+      if (wo.reopenCount === 0 || !REOPENED_EDITABLE.includes(wo.status)) {
+        throw new ConflictException('Só é possível editar peças e serviços de uma OS reaberta (Em execução, Aguardando peças, Em teste ou Orçamento).');
+      }
+
+      const current = new Map(wo.items.map((i) => [i.id, i]));
+      const nameOf = (i: (typeof wo.items)[number]) => i.service?.name ?? i.product?.name ?? 'Item';
+      const changes: string[] = [];
+
+      // Mecânicos novos ou trocados precisam estar ativos
+      for (const mid of new Set(dto.items.map((i) => i.mechanicId).filter((x): x is string => !!x))) {
+        if (!wo.items.some((i) => i.mechanicId === mid)) await this.assertActiveMechanic(tx, mid);
+      }
+
+      // Peças que já saíram do estoque voltam até a nova aprovação
+      if (wo.stockReserved) {
+        await returnWorkOrderStock(tx, wo, `Alteração do orçamento da OS #${wo.code}`, user.name);
+      }
+
+      let totalServices = new Prisma.Decimal(0);
+      let totalProducts = new Prisma.Decimal(0);
+      const add = (type: WorkOrderItemType, total: Prisma.Decimal) => {
+        if (type === WorkOrderItemType.SERVICE) totalServices = totalServices.add(total);
+        else totalProducts = totalProducts.add(total);
+      };
+
+      for (const item of dto.items) {
+        if (item.id) {
+          const old = current.get(item.id);
+          const sameRef = old && old.itemType === item.itemType &&
+            (item.itemType === WorkOrderItemType.SERVICE ? old.serviceId === item.serviceId : old.productId === item.productId);
+          if (!old || !sameRef) throw new BadRequestException('Um dos itens não pertence a esta OS. Atualize a página e tente de novo.');
+          current.delete(item.id);
+          const totalPrice = old.unitPrice.mul(item.quantity);
+          const mechanicId = item.itemType === WorkOrderItemType.SERVICE ? (item.mechanicId || null) : null;
+          if (old.quantity !== item.quantity) changes.push(`${nameOf(old)}: quantidade ${old.quantity} → ${item.quantity}`);
+          await tx.workOrderItem.update({ where: { id: old.id }, data: { quantity: item.quantity, totalPrice, mechanicId } });
+          add(old.itemType, totalPrice);
+        } else {
+          const { label, ...data } = await this.priceCatalogItem(tx, item);
+          await tx.workOrderItem.create({ data: { ...data, workOrderId: id } });
+          changes.push(`Incluído: ${label} (${item.quantity}x)`);
+          add(data.itemType, data.totalPrice);
+        }
+      }
+      // O que não veio na lista sai da OS
+      for (const removed of current.values()) {
+        await tx.workOrderItem.delete({ where: { id: removed.id } });
+        changes.push(`Removido: ${nameOf(removed)} (${removed.quantity}x)`);
+      }
+
+      // Desconto só nas peças, nunca maior que o total de peças (regra da oficina)
+      const discount = dto.discount !== undefined ? new Prisma.Decimal(dto.discount) : wo.discount;
+      if (discount.gt(totalProducts)) throw new UnprocessableEntityException(discountMessage(totalProducts));
+      const finalAmount = totalServices.add(totalProducts).sub(discount);
+      if (!discount.eq(wo.discount)) changes.push(`Desconto: R$ ${brl(wo.discount)} → R$ ${brl(discount)}`);
+
+      await tx.workOrder.update({
+        where: { id },
+        data: {
+          ...(dto.reportedIssue !== undefined ? { reportedIssue: dto.reportedIssue } : {}),
+          ...(dto.technicalNotes !== undefined ? { technicalNotes: dto.technicalNotes } : {}),
+          totalServices,
+          totalProducts,
+          discount,
+          finalAmount,
+          status: WorkOrderStatus.QUOTE,
+          budgetStatus: BudgetStatus.PENDING,
+          stockReserved: false,
+        },
+      });
+
+      await tx.workOrderObservation.create({
+        data: {
+          workOrderId: id,
+          authorId: user.id,
+          authorName: user.name,
+          authorRole: observationRole(user),
+          type: ObservationType.ALTERACAO_ORCAMENTO,
+          message:
+            `Orçamento alterado por ${user.name}: total R$ ${brl(wo.finalAmount)} → R$ ${brl(finalAmount)}. ` +
+            (changes.length ? `${changes.join('; ')}. ` : '') +
+            'A OS voltou para Orçamento e aguarda nova aprovação do cliente.',
+        },
+      });
+    });
+    return this.findById(id);
   }
 
   // ==========================================

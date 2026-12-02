@@ -232,6 +232,11 @@ function UsersTab() {
                             Código <span className="font-mono text-sm font-extrabold tracking-[0.2em]">{u.accessCode}</span>
                           </span>
                           {u.firstAccessPending && <span className="font-semibold text-orange-700">Aguardando primeiro acesso</span>}
+                          {isMechanicProfile(u.profile) && (
+                            <span className="inline-flex items-center rounded-md bg-gold-muted border border-gold/50 px-2 py-0.5 font-semibold text-brand-ink" title="Comissão sobre a mão de obra dos serviços dele">
+                              Comissão {Number(u.commissionRate).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%
+                            </span>
+                          )}
                         </div>
                         {!u.isActive && <div className="md:hidden text-xs text-brand-steel">Inativo</div>}
                         <div className="sm:hidden mt-1.5">
@@ -352,6 +357,7 @@ function UsersTab() {
       {editingUser && (
         <EditUserModal
           user={editingUser}
+          canEditCommission={me?.profile === 'ADMINISTRADOR' || me?.profile === 'GERENTE_GERAL'}
           onClose={() => setEditingUser(null)}
           onSaved={() => {
             setEditingUser(null);
@@ -491,19 +497,48 @@ function NewUserModal({
   );
 }
 
-function EditUserModal({ user, onClose, onSaved }: { user: TeamUser; onClose: () => void; onSaved: () => void }) {
-  const [form, setForm] = useState({ name: user.name, email: user.email, phone: user.phone ?? '' });
+/** Perfis que podem ser mecânico de um serviço (e recebem comissão). */
+const isMechanicProfile = (p: string | null | undefined) => p === 'MECANICO' || p === 'MECANICO_CHEFE';
+
+function EditUserModal({
+  user,
+  canEditCommission,
+  onClose,
+  onSaved,
+}: {
+  user: TeamUser;
+  canEditCommission: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [form, setForm] = useState({
+    name: user.name,
+    email: user.email,
+    phone: user.phone ?? '',
+    commission: String(Number(user.commissionRate)).replace('.', ','),
+  });
+  const showCommission = canEditCommission && isMechanicProfile(user.profile);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const commissionRate = Number(form.commission.replace(',', '.'));
+    if (showCommission && (!form.commission.trim() || !Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100)) {
+      setError('Informe a comissão entre 0 e 100%.');
+      return;
+    }
     try {
       setSaving(true);
       await fetchApi(`/team/users/${user.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() }),
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          ...(showCommission ? { commissionRate: Math.round(commissionRate * 100) / 100 } : {}),
+        }),
       });
       onSaved();
     } catch (err) {
@@ -539,7 +574,22 @@ function EditUserModal({ user, onClose, onSaved }: { user: TeamUser; onClose: ()
               <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={`${inputCls} mt-1`} />
             </label>
           </div>
-          <p className="text-[11px] text-brand-steel">Comissão: fixa em 50% da mão de obra para todos os mecânicos.</p>
+          {showCommission && (
+            <label className="block">
+              <span className="text-xs font-semibold text-brand-graphite">Comissão (%)</span>
+              <input
+                required
+                inputMode="decimal"
+                value={form.commission}
+                onChange={(e) => setForm({ ...form, commission: e.target.value })}
+                className={`${inputCls} mt-1 sm:max-w-40`}
+                aria-describedby="commission-hint"
+              />
+              <span id="commission-hint" className="mt-1 block text-[11px] text-brand-steel">
+                Sobre a mão de obra dos serviços dele. Vale para as O.S. faturadas a partir de agora; as já faturadas mantêm a % da data.
+              </span>
+            </label>
+          )}
           <p className="text-[11px] text-brand-steel">Perfil, senha e situação são alterados direto na tabela.</p>
           {error && <div className="text-sm text-rose-700 bg-rose-500/10 border border-rose-500/30 rounded-xl p-3">{error}</div>}
         </div>
