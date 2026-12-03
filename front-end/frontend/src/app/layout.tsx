@@ -29,8 +29,9 @@ const barlowCondensed = Barlow_Condensed({
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: 'JR Agendamentos | Gestão de Oficina Mecânica',
-  description: 'Sistema Operacional e Financeiro para Oficinas Mecânicas',
+  title: 'JR Garage Center | Gestão de Oficina Mecânica',
+  description:
+    'JR Garage Center: agendamentos, ordens de serviço, estoque e financeiro da oficina mecânica em Parauapebas, PA.',
 };
 
 export const viewport: Viewport = {
