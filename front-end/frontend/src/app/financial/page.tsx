@@ -24,12 +24,14 @@ import { useSearchParams } from 'next/navigation';
 import { ErrorState, ListSkeleton } from '@/components/feedback';
 import { toast } from '@/components/feedback';
 import { useAuth } from '@/services/auth';
-import { canManageRecords } from '@/services/permissions';
+import { PROFILE_LABELS, canManageRecords, type StaffProfile } from '@/services/permissions';
 import { ActionBtn, Field, FormError, Modal, ModalActions, TablePager, errorMessage, inputCls, usePaged } from '@/components/crud';
 import { CommissionReceiptModal } from '@/components/financial/CommissionReceiptModal';
+import { ValeModal, printValeReceipt } from '@/components/financial/ValeModal';
 import {
   GROUP_LABELS,
   PAYMENT_OPTIONS,
+  VALE_CATEGORY,
   brDate,
   brl,
   pctFmt,
@@ -576,16 +578,17 @@ function MechanicsTab({ report, staff, meta, onChanged }: { report: FinancialRep
       {report.mechanics.length === 0 && <Box>Nenhuma produção ou pagamento de comissão no período.</Box>}
       <p className="text-xs text-brand-steel">
         Comissão de cada mecânico (definida na tela Equipe, padrão 50%) sobre a mão de obra dos serviços dele, congelada no faturamento (os descontos são só em peças e não reduzem a comissão).
-        &quot;Pago no período&quot; soma as despesas da categoria &quot;Pagamento de comissão&quot;.
+        &quot;Pago no período&quot; soma as despesas da categoria &quot;Pagamento de comissão&quot;; &quot;Vales&quot; são os adiantamentos (Despesas &gt; Novo vale), descontados do saldo a pagar.
       </p>
       {report.mechanics.map((m) => (
         <section key={m.id ?? 'none'} className="bg-surface-white border border-line-soft rounded-2xl overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-4 py-3 border-b border-line-soft">
             <h2 className="font-bold text-brand-ink">{m.name}</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1 text-sm tabular-nums">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-6 gap-y-1 text-sm tabular-nums">
               <span className="text-brand-graphite">Mão de obra <b className="text-brand-ink block">{brl(m.labor)}</b></span>
               <span className="text-brand-graphite">Comissão {m.commissionRates.length ? `(${m.commissionRates.map(pctFmt).join(' / ')})` : ''} <b className="text-brand-ink block">{brl(m.commission)}</b></span>
               <span className="text-brand-graphite">Pago no período <b className="text-brand-ink block">{brl(m.paid)}</b></span>
+              <span className="text-brand-graphite">Vales <b className="text-brand-ink block">{brl(m.vales)}</b></span>
               <span className="text-brand-graphite">Saldo a pagar <b className={`block ${m.balance > 0 ? 'text-brand-graphite' : m.balance < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{brl(m.balance)}</b></span>
             </div>
             {m.id && (
@@ -675,6 +678,9 @@ function MechanicItemsTable({ items }: { items: FinancialReport['mechanics'][num
 
 function ExpensesTab({ report, staff, meta, isManager, onChanged }: { report: FinancialReport; staff: StaffOption[]; meta: FinancialMeta | null; isManager: boolean; onChanged: () => void }) {
   const [editing, setEditing] = useState<ExpenseRow | null | undefined>(undefined);
+  // Vale (adiantamento): undefined = fechado; null = novo vale; linha = editar
+  const [vale, setVale] = useState<ExpenseRow | null | undefined>(undefined);
+  const [printing, setPrinting] = useState<string | null>(null);
   const e = report.expenses;
   const pagedExpenses = usePaged(e.rows);
 
@@ -731,19 +737,52 @@ function ExpensesTab({ report, staff, meta, isManager, onChanged }: { report: Fi
     }
   }
 
+  /** Reimprime o recibo de um vale já lançado. */
+  async function reprintVale(x: ExpenseRow) {
+    try {
+      setPrinting(x.id);
+      const person = staff.find((s) => s.id === x.beneficiaryId);
+      await printValeReceipt(
+        {
+          id: x.id,
+          beneficiary: x.beneficiary ?? person?.name ?? 'Funcionário',
+          role: person?.profile ? PROFILE_LABELS[person.profile as StaffProfile] : null,
+          amount: x.amount,
+          date: x.date ?? ymd(new Date()),
+          paymentLabel: x.payment,
+          description: x.notes,
+        },
+        report.settings.companyName,
+      );
+    } catch (err: unknown) {
+      toast.error(errorMessage(err));
+    } finally {
+      setPrinting(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-col md:flex-row md:items-center gap-3 justify-between">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1">
-          <Card label="Total de despesas" value={brl(e.total)} />
-          <Card label="Pago pelo caixa" value={brl(e.paidByCash)} />
-          <Card label="Pago por sócios" value={brl(e.paidByPartner)} />
-          <Card label="Pagamentos de comissão" value={brl(e.commissionPayments)} hint="Quitam o saldo dos mecânicos" />
-        </div>
-        <button onClick={() => setEditing(null)} className="inline-flex items-center gap-2 px-4 py-2 bg-neon-primary hover:bg-neon-soft text-brand-ink font-bold text-sm rounded-lg self-start">
+      <div className="flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => setVale(null)}
+          className="inline-flex items-center gap-2 px-4 py-2 border border-line text-brand-graphite hover:bg-surface-muted hover:text-brand-ink font-bold text-sm rounded-lg"
+        >
+          <Wallet className="w-4 h-4" aria-hidden />
+          Novo vale
+        </button>
+        <button onClick={() => setEditing(null)} className="inline-flex items-center gap-2 px-4 py-2 bg-neon-primary hover:bg-neon-soft text-brand-ink font-bold text-sm rounded-lg">
           <Plus className="w-4 h-4" />
           Nova despesa
         </button>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+        <Card label="Total de despesas" value={brl(e.total)} />
+        <Card label="Pago pelo caixa" value={brl(e.paidByCash)} />
+        <Card label="Pago por sócios" value={brl(e.paidByPartner)} />
+        <Card label="Pagamentos de comissão" value={brl(e.commissionPayments)} hint="Quitam o saldo dos mecânicos" />
+        <Card label="Vales" value={brl(e.vales)} hint="Descontados da comissão" />
       </div>
 
       {payables && payables.expenses.length > 0 && (
@@ -804,7 +843,10 @@ function ExpensesTab({ report, staff, meta, isManager, onChanged }: { report: Fi
                 <td className="px-3 py-2">{x.payment}</td>
                 <td className="px-3 py-2">
                   <div className="flex gap-1 justify-end">
-                    <ActionBtn icon={Pencil} label="Editar" onClick={() => setEditing(x)} />
+                    {x.category === VALE_CATEGORY && (
+                      <ActionBtn icon={FileText} label="Recibo do vale" disabled={printing === x.id} onClick={() => reprintVale(x)} />
+                    )}
+                    <ActionBtn icon={Pencil} label="Editar" onClick={() => (x.category === VALE_CATEGORY ? setVale(x) : setEditing(x))} />
                     {isManager && <ActionBtn icon={Trash2} label="Excluir" tone="danger" onClick={() => remove(x)} />}
                   </div>
                 </td>
@@ -825,6 +867,19 @@ function ExpensesTab({ report, staff, meta, isManager, onChanged }: { report: Fi
           </ul>
         </section>
       )}
+
+      {vale !== undefined ? (
+        <ValeModal
+          key={vale?.id ?? 'new-vale'}
+          staff={staff}
+          expense={vale}
+          companyName={report.settings.companyName}
+          onClose={(changed) => {
+            setVale(undefined);
+            if (changed) onChanged();
+          }}
+        />
+      ) : null}
 
       {shown !== undefined ? (
         <ExpenseModal
@@ -956,7 +1011,10 @@ function ExpenseModal({
         </Field>
         <Field label="Categoria">
           <select required value={form.category} onChange={(e) => set('category', e.target.value)} className={inputCls}>
-            {(meta?.expenseCategories ?? [{ key: form.category, label: form.category }]).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+            {(meta?.expenseCategories ?? [{ key: form.category, label: form.category }])
+              // Vale tem tela própria (botão "Novo vale"), com recibo e saldo da comissão
+              .filter((c) => c.key !== VALE_CATEGORY)
+              .map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
         </Field>
         {isCommission && (

@@ -101,6 +101,8 @@ export function CommissionReceiptModal({
   const rows = data?.orders ?? [];
   const chosen = scope === 'orders' ? rows.filter((o) => selected.has(o.id)) : rows;
   const previewTotal = sumMoney(chosen.map((o) => o.commission));
+  // Valor a pagar: o das O.S. escolhidas, limitado ao saldo em aberto (que já tem os vales descontados)
+  const payAmount = data ? Math.max(0, Math.min(previewTotal, data.balance.balance)) : previewTotal;
   const periodText = `${brDate(startKey)} a ${brDate(endKey)}`;
   const scopeText =
     scope === 'orders'
@@ -247,6 +249,7 @@ export function CommissionReceiptModal({
           {data && (
             <p className="text-brand-steel">
               Saldo de comissão em aberto (todo o histórico): <b className="text-brand-ink tabular-nums">{brl(data.balance.balance)}</b>
+              {data.balance.vales > 0 && <span> · já descontados vales de {brl(data.balance.vales)}</span>}
             </p>
           )}
         </div>
@@ -254,12 +257,12 @@ export function CommissionReceiptModal({
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-line-soft">
           <button
             type="button"
-            disabled={chosen.length === 0 || previewTotal <= 0}
+            disabled={chosen.length === 0 || payAmount <= 0}
             onClick={() =>
               onRegisterPayment({
                 id: mechanicId,
                 name: mechanicName,
-                amount: previewTotal,
+                amount: payAmount,
                 description: `Comissão ${scopeText}`.slice(0, 255),
               })
             }

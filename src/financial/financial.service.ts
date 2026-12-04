@@ -5,6 +5,7 @@ import { returnWorkOrderStock } from '../common/stock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   COMMISSION_PAYMENT,
+  VALE,
   D,
   EXPENSE_CATEGORIES,
   ZERO,
@@ -188,7 +189,7 @@ export class FinancialService {
     const periods = new Map<string, { key: string; label: string; totals: Totals; expenses: Dec }>();
     const mechanics = new Map<
       string,
-      { id: string | null; name: string; rates: Set<string>; totals: Totals; paid: Dec; orders: unknown[] }
+      { id: string | null; name: string; rates: Set<string>; totals: Totals; paid: Dec; vales: Dec; orders: unknown[] }
     >();
 
     const rows = orders.map((o) => {
@@ -226,7 +227,7 @@ export class FinancialService {
         if (filters.mechanicId && filters.mechanicId !== (s.id ?? 'none')) continue;
         const mKey = s.id ?? 'none';
         if (!mechanics.has(mKey)) {
-          mechanics.set(mKey, { id: s.id, name: s.id ? (names.get(s.id) ?? 'Mecânico') : 'Sem mecânico', rates: new Set(), totals: emptyTotals(), paid: ZERO, orders: [] });
+          mechanics.set(mKey, { id: s.id, name: s.id ? (names.get(s.id) ?? 'Mecânico') : 'Sem mecânico', rates: new Set(), totals: emptyTotals(), paid: ZERO, vales: ZERO, orders: [] });
         }
         const m = mechanics.get(mKey)!;
         m.totals.orders += 1;
@@ -282,27 +283,33 @@ export class FinancialService {
     // ---------- Despesas ----------
     let operationalExpenses = ZERO;
     let commissionPayments = ZERO;
+    let valePayments = ZERO;
     let paidByCash = ZERO;
     let paidByPartner = ZERO;
     const byCategory = new Map<string, Dec>();
     const expenseRows = expenses.map((e) => {
       const amount = D(e.amount);
       const isCommission = e.category === COMMISSION_PAYMENT;
+      const isVale = e.category === VALE;
+      // Pagamento de comissão e vale saem do caixa mas não reduzem o resultado de novo (a comissão já é custo da O.S.)
       if (isCommission) commissionPayments = commissionPayments.add(amount);
+      else if (isVale) valePayments = valePayments.add(amount);
       else operationalExpenses = operationalExpenses.add(amount);
       if (e.paidBy === 'SOCIO') paidByPartner = paidByPartner.add(amount);
       else paidByCash = paidByCash.add(amount);
       byCategory.set(e.category, (byCategory.get(e.category) ?? ZERO).add(amount));
 
       const mechanicMatches = !filters.mechanicId || filters.mechanicId === e.beneficiaryId;
-      if (isCommission && e.beneficiaryId && mechanicMatches) {
+      if ((isCommission || isVale) && e.beneficiaryId && mechanicMatches) {
         const key = e.beneficiaryId;
         if (!mechanics.has(key)) {
-          mechanics.set(key, { id: key, name: e.beneficiary?.name ?? 'Mecânico', rates: new Set(), totals: emptyTotals(), paid: ZERO, orders: [] });
+          mechanics.set(key, { id: key, name: e.beneficiary?.name ?? 'Mecânico', rates: new Set(), totals: emptyTotals(), paid: ZERO, vales: ZERO, orders: [] });
         }
-        mechanics.get(key)!.paid = mechanics.get(key)!.paid.add(amount);
+        const m = mechanics.get(key)!;
+        if (isVale) m.vales = m.vales.add(amount);
+        else m.paid = m.paid.add(amount);
       }
-      if (!isCommission && e.paidAt) {
+      if (!isCommission && !isVale && e.paidAt) {
         const p = periodOf(e.paidAt, groupBy);
         if (!periods.has(p.key)) periods.set(p.key, { ...p, totals: emptyTotals(), expenses: ZERO });
         periods.get(p.key)!.expenses = periods.get(p.key)!.expenses.add(amount);
@@ -366,16 +373,18 @@ export class FinancialService {
             labor: t.labor,
             commission: t.commission,
             paid: money(m.paid),
-            balance: money(D(t.commission).sub(m.paid)),
+            vales: money(m.vales),
+            balance: money(D(t.commission).sub(m.paid).sub(m.vales)),
             items: m.orders,
           };
         })
         .sort((a, b) => b.labor - a.labor),
       expenses: {
         rows: expenseRows,
-        total: money(operationalExpenses.add(commissionPayments)),
+        total: money(operationalExpenses.add(commissionPayments).add(valePayments)),
         operational: money(operationalExpenses),
         commissionPayments: money(commissionPayments),
+        vales: money(valePayments),
         paidByCash: money(paidByCash),
         paidByPartner: money(paidByPartner),
         byCategory: [...byCategory.entries()].map(([key, v]) => ({ key, label: EXPENSE_CATEGORIES[key] ?? key, amount: money(v) })),
@@ -412,20 +421,20 @@ export class FinancialService {
         },
       }),
       this.prisma.cashTransaction.groupBy({
-        by: ['beneficiaryId'],
+        by: ['beneficiaryId', 'category'],
         where: {
           type: TransactionType.EXPENSE,
           status: TransactionStatus.PAID,
-          category: COMMISSION_PAYMENT,
+          category: { in: [COMMISSION_PAYMENT, VALE] },
           beneficiaryId: mechanicId ?? { not: null },
         },
         _sum: { amount: true },
       }),
     ]);
 
-    const map = new Map<string, { commission: Dec; paid: Dec }>();
+    const map = new Map<string, { commission: Dec; paid: Dec; vales: Dec }>();
     const entry = (id: string) => {
-      if (!map.has(id)) map.set(id, { commission: ZERO, paid: ZERO });
+      if (!map.has(id)) map.set(id, { commission: ZERO, paid: ZERO, vales: ZERO });
       return map.get(id)!;
     };
     for (const o of orders) {
@@ -436,7 +445,11 @@ export class FinancialService {
       }
     }
     for (const p of payments) {
-      if (p.beneficiaryId) entry(p.beneficiaryId).paid = entry(p.beneficiaryId).paid.add(D(p._sum.amount));
+      if (!p.beneficiaryId) continue;
+      const e = entry(p.beneficiaryId);
+      // Vale e pagamento de comissão abatem o saldo; o vale é mostrado à parte
+      if (p.category === VALE) e.vales = e.vales.add(D(p._sum.amount));
+      else e.paid = e.paid.add(D(p._sum.amount));
     }
     const ids = [...map.keys()];
     const users = ids.length
@@ -450,7 +463,8 @@ export class FinancialService {
         name: names.get(id) ?? 'Mecânico',
         commission: money(m.commission),
         paid: money(m.paid),
-        balance: money(m.commission.sub(m.paid)),
+        vales: money(m.vales),
+        balance: money(m.commission.sub(m.paid).sub(m.vales)),
       };
     });
   }
@@ -530,7 +544,7 @@ export class FinancialService {
       orders: rows,
       laborTotal: money(laborTotal),
       total: money(total),
-      balance: balance ?? { mechanicId: mechanic.id, name: mechanic.name, commission: 0, paid: 0, balance: 0 },
+      balance: balance ?? { mechanicId: mechanic.id, name: mechanic.name, commission: 0, paid: 0, vales: 0, balance: 0 },
     };
   }
 
@@ -616,6 +630,9 @@ export class FinancialService {
     if (category === COMMISSION_PAYMENT && !beneficiaryId) {
       throw new BadRequestException('Informe o mecânico que recebeu o pagamento de comissão.');
     }
+    if (category === VALE && !beneficiaryId) {
+      throw new BadRequestException('Informe o mecânico ou funcionário que pediu o vale.');
+    }
     if (beneficiaryId) {
       const u = await this.prisma.user.findUnique({ where: { id: beneficiaryId }, select: { role: true } });
       if (!u || u.role === UserRole.CLIENT) throw new BadRequestException('Mecânico não encontrado.');
@@ -625,6 +642,8 @@ export class FinancialService {
   async createExpense(dto: CreateExpenseDto) {
     await this.validateBeneficiary(dto.category, dto.beneficiaryId);
     const pending = dto.status === 'PENDING';
+    // Vale é dinheiro entregue na hora: não existe vale "a pagar" (abateria a comissão sem ter saído do caixa)
+    if (pending && dto.category === VALE) throw new BadRequestException('O vale é lançado já pago: não pode ficar como conta a pagar.');
     if (pending && !dto.dueDate) throw new BadRequestException('Informe o vencimento da conta a pagar.');
     if (!pending && !dto.paidAt) throw new BadRequestException('Informe a data da despesa.');
     return this.prisma.cashTransaction.create({
@@ -653,6 +672,7 @@ export class FinancialService {
     await this.validateBeneficiary(category, beneficiaryId);
     // A situação (paga / a pagar) só muda pela baixa (PATCH /expenses/:id/pay)
     const isPending = current.status === TransactionStatus.PENDING;
+    if (isPending && category === VALE) throw new BadRequestException('O vale é lançado já pago: não pode ficar como conta a pagar.');
     if (isPending && dto.dueDate === null) throw new BadRequestException('A conta a pagar precisa de vencimento.');
 
     return this.prisma.cashTransaction.update({

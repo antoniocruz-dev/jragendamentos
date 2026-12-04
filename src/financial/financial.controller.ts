@@ -59,6 +59,12 @@ export class FinancialController {
     return this.financial.resolveRefund(id, dto, user.name);
   }
 
+  /** Saldo de comissão por mecânico (todo o histórico, já descontados pagamentos e vales). */
+  @Get('balances')
+  balances() {
+    return this.financial.mechanicBalances();
+  }
+
   @Get('meta')
   meta() {
     return this.financial.meta();

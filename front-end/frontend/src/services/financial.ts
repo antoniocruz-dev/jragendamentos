@@ -68,6 +68,8 @@ export interface MechanicRow {
   labor: number;
   commission: number;
   paid: number;
+  /** Vales (adiantamentos) já pagos no período, descontados do saldo */
+  vales: number;
   balance: number;
   items: { id: string; code: number; date: string; vehicle: string; services: string; labor: number; commissionRate: number; commission: number }[];
 }
@@ -109,6 +111,7 @@ export interface FinancialReport {
     total: number;
     operational: number;
     commissionPayments: number;
+    vales: number;
     paidByCash: number;
     paidByPartner: number;
     byCategory: { key: string; label: string; amount: number }[];
@@ -190,7 +193,34 @@ export interface CommissionStatement {
   }[];
   laborTotal: number;
   total: number;
-  balance: { mechanicId: string; name: string; commission: number; paid: number; balance: number };
+  balance: MechanicBalance;
+}
+
+/** Saldo de comissão de um mecânico no histórico todo: comissão − pagamentos − vales. */
+export interface MechanicBalance {
+  mechanicId: string;
+  name: string;
+  commission: number;
+  paid: number;
+  vales: number;
+  balance: number;
+}
+
+/** Categoria de despesa do vale (adiantamento), igual à do backend. */
+export const VALE_CATEGORY = 'VALE';
+
+/** Dados do recibo de vale (adiantamento) para imprimir e assinar. */
+export interface ValeReceiptData {
+  id: string;
+  companyName: string;
+  beneficiary: string;
+  /** Cargo de quem recebeu (ex.: Mecânico), quando conhecido */
+  role?: string | null;
+  amount: number;
+  /** AAAA-MM-DD */
+  date: string;
+  paymentLabel: string;
+  description?: string | null;
 }
 
 /** Item de conta a pagar (GET /financial/payables). */
@@ -212,7 +242,7 @@ export interface Payables {
   /** Hoje na oficina (AAAA-MM-DD, America/Belem) */
   today: string;
   expenses: PayableExpense[];
-  commissions: { mechanicId: string; name: string; commission: number; paid: number; balance: number }[];
+  commissions: MechanicBalance[];
 }
 
 /** Converte a conta a pagar no formato de linha usado pelo modal de despesa. */

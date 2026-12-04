@@ -194,8 +194,15 @@ export function computeOrder(o: OrderInput): OrderFinancials {
 /** Pagamento ao mecânico: quita a comissão já apurada (não entra de novo como despesa no resultado). */
 export const COMMISSION_PAYMENT = 'COMISSAO_MECANICO';
 
+/**
+ * Vale (adiantamento) a mecânico ou funcionário: sai do caixa e é descontado da comissão a receber de
+ * quem pediu. Como o pagamento de comissão, não reduz o resultado de novo: a comissão já é custo da O.S.
+ */
+export const VALE = 'VALE';
+
 export const EXPENSE_CATEGORIES: Record<string, string> = {
   COMISSAO_MECANICO: 'Pagamento de comissão (mecânico)',
+  VALE: 'Vale (adiantamento a mecânico/funcionário)',
   FUNCIONARIOS: 'Pagamento de funcionários / ajudantes',
   INSUMOS: 'Insumos da oficina',
   ALUGUEL_CONTAS: 'Aluguel / contas (água, luz, internet, contador)',

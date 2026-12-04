@@ -1,6 +1,7 @@
 import type { jsPDF } from 'jspdf';
-import { GROUP_LABELS, brDate, brl, type FinancialReport, type OrderClosing, type CommissionStatement } from '@/services/financial';
+import { GROUP_LABELS, brDate, brl, type FinancialReport, type OrderClosing, type CommissionStatement, type ValeReceiptData } from '@/services/financial';
 import { download } from './export-excel';
+import { reaisPorExtenso } from './extenso';
 
 /**
  * PDFs do módulo Financeiro (uso interno — contêm custos, ISS e comissões; nunca enviar ao cliente):
@@ -460,4 +461,86 @@ export async function exportCommissionReceiptPdf(s: CommissionStatement, scopeTe
   const url = doc.output('bloburl') as unknown as string;
   const win = window.open(url, '_blank');
   if (!win) download(doc.output('blob'), `recibo-comissao_${s.mechanic.name.replace(/\s+/g, '-')}.pdf`);
+}
+
+// ==========================================
+// RECIBO DE VALE (adiantamento a mecânico ou funcionário)
+// ==========================================
+
+/**
+ * Recibo A4 do vale, pronto para imprimir e assinar pelo favorecido e pelo Financeiro.
+ * Abre o PDF numa nova aba com o diálogo de impressão; se o navegador bloquear a aba, baixa o arquivo.
+ */
+export async function exportValeReceiptPdf(v: ValeReceiptData) {
+  const { jsPDF, autoTable } = await load();
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const W = doc.internal.pageSize.getWidth();
+  const company = v.companyName || 'JR Garage Center';
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(17);
+  doc.setTextColor(...NAVY);
+  doc.text('RECIBO DE VALE (ADIANTAMENTO)', 14, 18);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(51, 65, 85);
+  doc.text(`${company} · Parauapebas/PA`, 14, 24.5);
+  doc.setDrawColor(...NAVY);
+  doc.setLineWidth(0.7);
+  doc.line(14, 28, W - 14, 28);
+  doc.setLineWidth(0.2);
+
+  autoTable(doc, {
+    ...tableTheme,
+    startY: 34,
+    styles: { ...tableTheme.styles, fontSize: 10, cellPadding: 2.6 },
+    body: [
+      ['Favorecido', v.beneficiary],
+      ...(v.role ? [['Função', v.role]] : []),
+      ['Data do vale', brDate(v.date)],
+      ['Forma de pagamento', v.paymentLabel],
+      ['Valor', `${brl(v.amount)} (${reaisPorExtenso(v.amount)})`],
+      ...(v.description ? [['Observação', v.description]] : []),
+    ],
+    columnStyles: { 0: { fontStyle: 'bold', fillColor: LIGHT, textColor: NAVY, cellWidth: 44 } },
+  });
+
+  let y = ensureSpace(doc, lastY(doc) + 12, 90);
+  doc.setFontSize(10);
+  doc.setTextColor(30, 30, 30);
+  const statement =
+    `Declaro que recebi de ${company} a quantia de ${brl(v.amount)} (${reaisPorExtenso(v.amount)}), a título de vale ` +
+    `(adiantamento). Estou ciente de que este valor será descontado das comissões que tenho a receber, ` +
+    `e do que faltar, nos acertos seguintes.`;
+  const lines = doc.splitTextToSize(statement, W - 28) as string[];
+  doc.text(lines, 14, y);
+  y += lines.length * 5 + 8;
+
+  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', day: '2-digit', month: 'long', year: 'numeric' }).format(
+    new Date(`${v.date.slice(0, 10)}T12:00:00Z`),
+  );
+  doc.text(`Parauapebas/PA, ${dia}.`, 14, y);
+  y += 28;
+
+  // Assinaturas: favorecido e financeiro da oficina
+  const colW = (W - 28 - 12) / 2;
+  const sign = (x: number, title: string, name: string) => {
+    doc.setDrawColor(30, 30, 30);
+    doc.line(x, y, x + colW, y);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.text(name, x + colW / 2, y + 5, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...MUTED);
+    doc.text(title, x + colW / 2, y + 10, { align: 'center' });
+    doc.setTextColor(30, 30, 30);
+  };
+  sign(14, 'Mecânico / Funcionário (recebedor)', v.beneficiary);
+  sign(14 + colW + 12, `Financeiro - ${company}`, 'Responsável financeiro');
+
+  footer(doc, `Recibo de vale - ${v.beneficiary} - ${brDate(v.date)} - ref. ${v.id.slice(0, 8).toUpperCase()}`);
+  doc.autoPrint();
+  const url = doc.output('bloburl') as unknown as string;
+  const win = window.open(url, '_blank');
+  if (!win) download(doc.output('blob'), `recibo-vale_${v.beneficiary.replace(/\s+/g, '-')}.pdf`);
 }
