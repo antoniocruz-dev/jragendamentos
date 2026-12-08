@@ -147,6 +147,7 @@ export function ConnectionBanner() {
   return (
     <div
       role="alert"
+      data-connection-banner
       className={`sticky z-40 bg-gold-muted border-b border-gold text-brand-ink text-xs sm:text-sm ${noHeader ? 'top-0' : 'top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-0'}`}
     >
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2">
@@ -178,7 +179,7 @@ export function ListSkeleton({ rows = 5, label = 'Carregando...' }: { rows?: num
   return (
     <div className="space-y-3" role="status" aria-label={label}>
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="bg-surface-white border border-line-soft rounded-2xl p-4 space-y-3">
+        <div key={i} className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-4 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-5 w-20 rounded-full" />

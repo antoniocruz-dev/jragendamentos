@@ -200,7 +200,7 @@ export default function ClientsPage() {
         ) : (
           <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
             {filtered.map((client) => (
-              <article key={client.id} className="bg-surface-white border border-line-soft rounded-2xl p-4 sm:p-5 space-y-4 min-w-0">
+              <article key={client.id} className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-4 sm:p-5 space-y-4 min-w-0">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="text-base sm:text-lg font-bold text-brand-ink truncate">{client.name}</h2>

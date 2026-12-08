@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import AuthGate from '@/components/AuthGate';
 import { ConnectionBanner, Toaster } from '@/components/feedback';
+import { THEME_BOOT_SCRIPT } from '@/lib/themes';
 
 // next/font baixa as fontes no build e as serve do próprio domínio (sem requisição ao Google
 // no navegador). `display: swap` mostra o texto na fonte do sistema até a fonte carregar.
@@ -48,6 +49,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" suppressHydrationWarning className={`${barlow.variable} ${barlowCondensed.variable}`}>
+      <head>
+        {/* Aplica o tema salvo antes da primeira pintura (evita o "flash" do tema padrão) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body
         className="bg-surface-offwhite text-brand-ink flex flex-col min-h-screen antialiased">
         {/* Navbar/Footer usam usePathname(): com cacheComponents, em rotas com parâmetro dinâmico

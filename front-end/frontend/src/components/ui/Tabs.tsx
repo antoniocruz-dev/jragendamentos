@@ -10,7 +10,7 @@ export interface TabItem<K extends string> {
 }
 
 /**
- * Abas com indicador inferior deslizante em neon-primary (largura igual por aba).
+ * Abas em controle segmentado: a aba ativa é uma "pílula" que desliza (largura igual por aba).
  * Teclado: setas esquerda/direita trocam de aba (padrão WAI-ARIA tabs).
  */
 export function Tabs<K extends string>({
@@ -42,9 +42,15 @@ export function Tabs<K extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn('relative grid bg-surface-white border border-brand-steel/30 rounded-xl overflow-hidden', className)}
+      className={cn('relative grid p-1 bg-surface-muted border border-line-soft rounded-2xl', className)}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
+      {/* Pílula da aba ativa (desliza entre as abas) */}
+      <span
+        aria-hidden
+        className="absolute top-1 bottom-1 left-1 rounded-xl bg-surface-white elev-1 ring-1 ring-line-soft transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+        style={{ width: `calc((100% - 0.5rem) / ${items.length})`, transform: `translateX(${index * 100}%)` }}
+      />
       {items.map((it, i) => {
         const active = i === index;
         return (
@@ -59,20 +65,15 @@ export function Tabs<K extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(it.key)}
             className={cn(
-              'min-h-12 inline-flex items-center justify-center gap-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:bg-brand-steel/10',
-              active ? 'text-brand-ink' : 'text-brand-steel hover:text-brand-graphite',
+              'relative z-10 min-h-11 inline-flex items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold transition-colors duration-200',
+              active ? 'text-brand-ink [&_svg]:text-neon-deep' : 'text-brand-steel hover:text-brand-ink',
             )}
           >
             {it.icon}
-            {it.label}
+            <span className="truncate">{it.label}</span>
           </button>
         );
       })}
-      <span
-        aria-hidden
-        className="absolute bottom-0 left-0 h-1 rounded-full bg-neon-primary shadow-[0_0_10px_rgba(63,224,31,0.6)] transition-transform duration-300 ease-out"
-        style={{ width: `${100 / items.length}%`, transform: `translateX(${index * 100}%)` }}
-      />
     </div>
   );
 }

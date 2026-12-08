@@ -25,6 +25,7 @@ import { useAuth, clearSession, isClientUser } from '@/services/auth';
 import { BrandMark, BrandName } from '@/components/ui/Brand';
 import { isOwnLayoutPath, isPublicPath } from '@/components/AuthGate';
 import { cn } from '@/lib/cn';
+import { ThemeButton } from '@/components/ThemePicker';
 
 type Group = 'Operação' | 'Cadastros' | 'Gestão';
 type NavItem = { name: string; href: string; icon: typeof Wrench; module: AppModule; group: Group };
@@ -42,6 +43,7 @@ const navItems: NavItem[] = [
 ];
 
 const GROUPS: Group[] = ['Operação', 'Cadastros', 'Gestão'];
+const NEW_OS_HREF = '/work-orders/new';
 
 /** Item ativo = o de href mais longo que casa com a rota ("Nova OS" não marca "OS" como ativa). */
 function activeHref(pathname: string, items: NavItem[]) {
@@ -138,12 +140,12 @@ export default function Navbar() {
       <aside
         data-sidebar={collapsed ? 'collapsed' : 'expanded'}
         className={cn(
-          'hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col bg-carbon text-white border-r border-white/5 transition-[width] duration-200',
+          'hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col bg-carbon text-chrome-fg border-r border-chrome-fg/10 transition-[width] duration-200',
           collapsed ? 'w-20' : 'w-64',
         )}
         aria-label="Navegação principal"
       >
-        <div className={cn('flex items-center shrink-0 border-b border-white/10', collapsed ? 'flex-col justify-center gap-2 px-2 py-3' : 'h-20 gap-2 pl-4 pr-2')}>
+        <div className={cn('flex items-center shrink-0 border-b border-chrome-fg/10', collapsed ? 'flex-col justify-center gap-2 px-2 py-3' : 'h-20 gap-2 pl-4 pr-2')}>
           <Link href={home} className={cn('flex items-center gap-2.5 min-w-0 rounded-lg', !collapsed && 'flex-1')} aria-label="Início" title={collapsed ? 'Início' : undefined}>
             <BrandMark size={44} className={collapsed ? 'w-10 h-10' : 'w-10 h-10 shrink-0'} />
             {!collapsed && <BrandName className="text-base leading-none" />}
@@ -151,7 +153,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setCollapsed(!collapsed)}
-            className="shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-lg text-silver hover:text-white hover:bg-white/10"
+            className="shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-lg text-chrome-muted hover:text-chrome-fg hover:bg-chrome-fg/10"
             aria-label={collapsed ? 'Abrir menu lateral' : 'Recolher menu lateral'}
             aria-expanded={!collapsed}
             title={collapsed ? 'Abrir menu' : 'Recolher menu'}
@@ -172,7 +174,7 @@ export default function Navbar() {
         type="button"
         data-menu-fab
         onClick={() => setIsOpen(true)}
-        className="lg:hidden fixed z-50 right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] w-14 h-14 rounded-2xl bg-carbon text-white inline-flex items-center justify-center ring-2 ring-neon-primary/70 shadow-[0_10px_24px_-8px_rgba(11,14,12,0.7)] active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neon-soft"
+        className="lg:hidden fixed z-50 right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] w-14 h-14 rounded-2xl bg-carbon text-chrome-fg inline-flex items-center justify-center ring-2 ring-neon-primary/70 shadow-[0_10px_24px_-8px_rgba(11,14,12,0.7)] active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neon-soft"
         aria-label="Abrir menu"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
@@ -207,10 +209,10 @@ function NavGroups({
             {collapsed ? (
               <>
                 <p className="sr-only">{group}</p>
-                <hr aria-hidden className="mx-3 mb-2 border-white/10" />
+                <hr aria-hidden className="mx-3 mb-2 border-chrome-fg/10" />
               </>
             ) : (
-              <p className="eyebrow px-3 mb-2 text-gold-soft/80">{group}</p>
+              <p className="eyebrow px-3 mb-2 text-chrome-gold">{group}</p>
             )}
             <ul className="space-y-0.5">
               {groupItems.map((item) => {
@@ -226,7 +228,7 @@ function NavGroups({
                       className={cn(
                         'group relative flex items-center gap-3 min-h-11 rounded-xl text-sm font-medium transition-colors duration-150',
                         collapsed ? 'justify-center px-0' : 'px-3',
-                        active ? 'bg-white/10 text-white font-semibold' : 'text-silver hover:text-white hover:bg-white/5',
+                        active ? 'bg-chrome-fg/10 text-chrome-fg font-semibold' : 'text-chrome-muted hover:text-chrome-fg hover:bg-chrome-fg/5',
                       )}
                     >
                       {/* Marcador de página atual: forma + cor, não só cor */}
@@ -237,7 +239,14 @@ function NavGroups({
                           active ? 'opacity-100' : 'opacity-0',
                         )}
                       />
-                      <Icon className={cn('w-5 h-5 shrink-0', active && 'text-neon-primary')} />
+                      {item.href === NEW_OS_HREF ? (
+                        // "Nova OS" é a ação mais usada do menu: ícone no selo da cor de destaque
+                        <span className="grid place-items-center w-6 h-6 -mx-0.5 shrink-0 rounded-lg bg-neon-primary transition-transform group-hover:scale-110">
+                          <Icon className="w-4 h-4" strokeWidth={3} />
+                        </span>
+                      ) : (
+                        <Icon className={cn('w-5 h-5 shrink-0 transition-colors', active && 'text-neon-primary')} />
+                      )}
                       <span className={collapsed ? 'sr-only' : 'truncate'}>{item.name}</span>
                     </Link>
                   </li>
@@ -256,19 +265,20 @@ function UserFooter({ collapsed = false }: { collapsed?: boolean }) {
   const { user } = useAuth();
   if (!user) return null;
   return (
-    <div className="shrink-0 border-t border-white/10 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-3">
-      <div className={cn('flex items-center gap-3 px-2 py-2', collapsed && 'flex-col px-0')}>
+    <div className="shrink-0 border-t border-chrome-fg/10 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-3 space-y-1">
+      <ThemeButton iconOnly={collapsed} className={collapsed ? 'mx-auto flex' : 'w-full'} />
+      <div className={cn('flex items-center gap-3 px-2 py-2 rounded-xl bg-chrome-fg/5', collapsed && 'flex-col px-0 bg-transparent')}>
         <span
           aria-hidden
           title={collapsed ? user.name : undefined}
-          className="w-9 h-9 shrink-0 rounded-full bg-brand-graphite text-silver-soft text-sm font-bold inline-flex items-center justify-center ring-1 ring-gold/50"
+          className="w-9 h-9 shrink-0 rounded-full bg-chrome-fg/10 text-chrome-fg text-sm font-bold inline-flex items-center justify-center ring-1 ring-gold/50"
         >
           {initials(user.name)}
         </span>
         {!collapsed && (
           <div className="min-w-0 flex-1 leading-tight">
             <p className="text-sm font-semibold truncate">{user.name}</p>
-            <p className="text-xs text-silver/70 truncate">
+            <p className="text-xs text-chrome-muted truncate">
               {user.accessCode ? `Código ${user.accessCode} · ` : ''}
               {user.email}
             </p>
@@ -277,7 +287,7 @@ function UserFooter({ collapsed = false }: { collapsed?: boolean }) {
         <button
           type="button"
           onClick={logout}
-          className="shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-lg text-silver hover:text-white hover:bg-white/10"
+          className="shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-lg text-chrome-muted hover:text-chrome-fg hover:bg-chrome-fg/10"
           aria-label="Sair do sistema"
           title="Sair"
         >
@@ -336,15 +346,15 @@ function Drawer({
     <div className="lg:hidden fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="Menu">
       <button
         tabIndex={-1}
-        className="absolute inset-0 bg-brand-ink/55 backdrop-blur-[2px] animate-backdrop-in"
+        className="absolute inset-0 bg-scrim/55 backdrop-blur-sm animate-backdrop-in"
         aria-label="Fechar menu"
         onClick={onClose}
       />
       <aside
         ref={panel}
-        className="absolute left-0 top-0 h-full w-[86%] max-w-xs bg-carbon text-white shadow-2xl flex flex-col animate-drawer-in-left"
+        className="absolute left-0 top-0 h-full w-[86%] max-w-xs bg-carbon text-chrome-fg shadow-2xl flex flex-col animate-drawer-in-left"
       >
-        <div className="flex items-center gap-3 pl-5 pr-3 h-20 pt-[env(safe-area-inset-top)] shrink-0 border-b border-white/10 box-content">
+        <div className="flex items-center gap-3 pl-5 pr-3 h-20 pt-[env(safe-area-inset-top)] shrink-0 border-b border-chrome-fg/10 box-content">
           <Link href={home} onClick={onClose} className="flex items-center gap-3 min-w-0 flex-1 rounded-lg">
             <BrandMark size={44} className="w-11 h-11" />
             <BrandName className="text-lg leading-none" />
@@ -353,7 +363,7 @@ function Drawer({
             ref={closeBtn}
             type="button"
             onClick={onClose}
-            className="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-xl text-white hover:bg-white/10"
+            className="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-xl text-chrome-fg hover:bg-chrome-fg/10"
             aria-label="Fechar menu"
           >
             <X className="w-6 h-6" />

@@ -7,6 +7,7 @@ import { LogOut } from 'lucide-react';
 import { BrandMark } from '@/components/ui/Brand';
 import { clearSession, useAuth } from '@/services/auth';
 import { cn } from '@/lib/cn';
+import { ThemeButton } from '@/components/ThemePicker';
 
 export interface AreaNavItem {
   href: string;
@@ -38,11 +39,11 @@ export function AreaShell({ title, nav, children, wide = false }: { title: strin
 
   return (
     <div data-area className="min-h-dvh bg-surface-offwhite text-brand-ink">
-      <header className="sticky top-0 z-40 brand-header text-white shadow-md pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-40 brand-header shadow-md pt-[env(safe-area-inset-top)]">
         <div className={cn('mx-auto flex items-center gap-3 px-4 h-14', wide ? 'max-w-5xl' : 'max-w-3xl')}>
           <BrandMark size={36} className="w-9 h-9" />
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="text-[11px] uppercase tracking-widest text-gold-soft font-bold">{title}</p>
+            <p className="text-[11px] uppercase tracking-widest text-chrome-gold font-bold">{title}</p>
             <p className="text-sm font-semibold truncate">{firstName ? `Olá, ${firstName}` : 'JR Garage Center'}</p>
           </div>
           <nav aria-label="Menu" className="hidden md:flex items-center gap-1">
@@ -55,7 +56,7 @@ export function AreaShell({ title, nav, children, wide = false }: { title: strin
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'min-h-11 px-3 inline-flex items-center gap-2 rounded-xl text-sm font-semibold transition-colors',
-                    active ? 'bg-neon-primary text-brand-ink' : 'text-white/85 hover:bg-white/10',
+                    active ? 'bg-neon-primary' : 'text-chrome-fg/85 hover:bg-chrome-fg/10',
                   )}
                 >
                   <item.icon className="w-4 h-4" />
@@ -63,11 +64,13 @@ export function AreaShell({ title, nav, children, wide = false }: { title: strin
                 </Link>
               );
             })}
-            <button onClick={logout} className="min-h-11 px-3 inline-flex items-center gap-2 rounded-xl text-sm font-semibold text-white/85 hover:bg-white/10">
+            <button onClick={logout} className="min-h-11 px-3 inline-flex items-center gap-2 rounded-xl text-sm font-semibold text-chrome-fg/85 hover:bg-chrome-fg/10">
               <LogOut className="w-4 h-4" />
               Sair
             </button>
           </nav>
+          {/* Tema de cores: em todas as larguras (no celular é o único acesso) */}
+          <ThemeButton iconOnly className="-mr-1.5 shrink-0" />
         </div>
       </header>
 
@@ -76,7 +79,7 @@ export function AreaShell({ title, nav, children, wide = false }: { title: strin
       <nav
         data-bottom-nav
         aria-label="Navegação principal"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-white border-t border-brand-steel/30 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(11,14,12,0.10)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 glass border-t border-line-soft pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(11,14,12,0.10)]"
       >
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${nav.length + 1}, minmax(0, 1fr))` }}>
           {nav.map((item) => {

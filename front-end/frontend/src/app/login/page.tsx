@@ -6,7 +6,8 @@ import { CalendarCheck, HardHat, KeyRound, LogIn, ShieldPlus, User } from 'lucid
 import { fetchApi } from '@/services/api';
 import { markPayablesAlert } from '@/lib/payables-alert';
 import { CLIENT_HOME, MECHANIC_HOME, isClientUser, isMechanicUser, saveSession, type AuthSession } from '@/services/auth';
-import { Button, InlineError, Input, Modal, PasswordInput, Tabs, isValidEmail } from '@/components/ui';
+import { BrandMark, BrandName, Button, InlineError, Input, Modal, PasswordInput, Tabs, isValidEmail } from '@/components/ui';
+import { ThemeButton } from '@/components/ThemePicker';
 
 type Tab = 'CLIENTE' | 'EQUIPE';
 
@@ -55,38 +56,41 @@ export default function LoginPage() {
   }, []);
 
   return (
-    <div data-area className="login-bg min-h-dvh text-white flex flex-col relative overflow-hidden">
-      {/* Filetes verde + dourado da logo, no topo */}
-      <div aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-[linear-gradient(90deg,#3ee01f_0,#3ee01f_55%,#c9a24a_55%,#e3c474_100%)]" />
+    <div data-area className="login-bg min-h-dvh text-chrome-fg flex flex-col relative overflow-hidden isolate">
+      {/* Escudo da JR Garage Center ao fundo: grande, centralizado e "respirando" devagar */}
+      <Image
+        src="/logo-jr.webp"
+        alt=""
+        aria-hidden
+        width={880}
+        height={758}
+        priority
+        unoptimized
+        className="login-shield animate-shield-breathe -z-10"
+      />
+      {/* Vinheta: escurece as bordas para o cartão ficar em primeiro plano */}
+      <div
+        aria-hidden
+        className="fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,transparent_35%,color-mix(in_oklab,var(--color-chrome)_75%,transparent)_100%)]"
+      />
+      {/* Filete destaque + dourado da logo, no topo */}
+      <div aria-hidden className="brand-rule absolute inset-x-0 top-0 h-[3px]" />
 
-      <div className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-6 grid lg:grid-cols-2 lg:gap-10 items-center">
-        {/* Marca */}
-        <section className="text-center lg:text-left flex flex-col items-center lg:items-start">
-          <Image
-            src="/logo-jr.webp"
-            alt="JR Garage Center – Soluções e Performance Automotiva"
-            width={880}
-            height={758}
-            priority
-            unoptimized
-            className="logo-fade animate-logo-in w-60 sm:w-72 lg:w-[30rem] h-auto drop-shadow-[0_0_30px_rgba(62,224,31,0.28)]"
-          />
-          <p className="hidden lg:block mt-2 max-w-md text-silver text-base leading-relaxed">
-            Agendamentos, ordens de serviço e financeiro da oficina em um só lugar. Acompanhe cada etapa do seu veículo, do orçamento à entrega.
-          </p>
-          <ul className="hidden lg:flex mt-5 flex-wrap gap-2 text-xs font-bold uppercase tracking-wider">
-            {['Agendamento online', 'Aprovação de orçamento', 'Acompanhamento da O.S.'].map((t) => (
-              <li key={t} className="rounded-full border border-gold/50 bg-gold/10 text-gold-soft px-3 py-1.5">
-                {t}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {/* Tema de cores (também disponível antes de entrar) */}
+      <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20">
+        <ThemeButton iconOnly className="bg-chrome-fg/10 ring-1 ring-chrome-fg/15 backdrop-blur-md" />
+      </div>
 
-        {/* Formulário */}
-        <section className="w-full max-w-md mx-auto lg:mx-0 lg:ml-auto -mt-2 lg:mt-0">
-          <div className="bg-surface-white text-brand-ink border border-gold/40 rounded-3xl shadow-[0_20px_60px_-10px_rgba(0,0,0,0.7),0_0_0_1px_rgba(62,224,31,0.15)] overflow-hidden animate-fade-up">
-            <div aria-hidden className="h-1.5 bg-[linear-gradient(90deg,#3ee01f_0,#3ee01f_55%,#c9a24a_55%,#e3c474_100%)]" />
+      <main className="flex-1 grid place-items-center px-4 sm:px-6 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-8">
+        <section className="w-full max-w-md" aria-labelledby="login-title">
+          <div className="flex flex-col items-center text-center mb-6 animate-logo-in">
+            <BrandMark size={64} className="w-16 h-16 rounded-2xl elev-3" />
+            <BrandName className="mt-3 text-2xl sm:text-3xl" />
+            <p className="eyebrow mt-1.5 text-chrome-gold">Soluções e Performance Automotiva</p>
+          </div>
+
+          <div className="glass text-brand-ink border border-chrome-fg/10 rounded-[1.75rem] elev-3 overflow-hidden animate-fade-up">
+            <div aria-hidden className="brand-rule h-1.5" />
             <div className="p-5 sm:p-7 space-y-5">
               {setupRequired === null ? (
                 <div className="space-y-3" role="status" aria-label="Carregando">
@@ -99,8 +103,10 @@ export default function LoginPage() {
               ) : (
                 <>
                   <div>
-                    <h1 className="font-display text-xl sm:text-2xl text-brand-ink">Bem-vindo</h1>
-                    <p className="text-sm text-brand-steel mt-0.5">Escolha como deseja entrar.</p>
+                    <h1 id="login-title" className="font-display text-2xl sm:text-[1.75rem] text-brand-ink leading-none">
+                      Bem-vindo
+                    </h1>
+                    <p className="text-sm text-brand-steel mt-1.5">Escolha como deseja entrar.</p>
                   </div>
                   <Tabs<Tab>
                     label="Tipo de acesso"
@@ -127,11 +133,19 @@ export default function LoginPage() {
               )}
             </div>
           </div>
-        </section>
-      </div>
 
-      <footer className="relative text-center text-[11px] text-silver/70 pb-[calc(env(safe-area-inset-bottom)+1rem)] px-4">
-        JR Garage Center · Soluções e Performance Automotiva
+          <ul className="mt-6 flex flex-wrap justify-center gap-2 text-[11px] font-bold uppercase tracking-wider">
+            {['Agendamento online', 'Aprovação de orçamento', 'Acompanhamento da O.S.'].map((t) => (
+              <li key={t} className="rounded-full border border-gold/40 bg-gold/10 text-chrome-gold px-3 py-1.5 backdrop-blur-sm">
+                {t}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+
+      <footer className="text-center text-[11px] text-chrome-muted pb-[calc(env(safe-area-inset-bottom)+1rem)] px-4">
+        JR Garage Center · Parauapebas, PA
       </footer>
     </div>
   );
@@ -176,7 +190,7 @@ function ClientEntryForm() {
         <h2 className="text-lg font-extrabold">Agendamento</h2>
         <p className="text-sm text-brand-steel">Agende serviços e acompanhe suas O.S. Não precisa de senha.</p>
       </div>
-      <div role="radiogroup" aria-label="Tipo de acesso" className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-muted">
+      <div role="radiogroup" aria-label="Tipo de acesso" className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-surface-muted border border-line-soft">
         {(
           [
             ['PRIMEIRO', 'Primeiro acesso'],
@@ -190,7 +204,7 @@ function ClientEntryForm() {
             aria-checked={mode === value}
             onClick={() => setMode(value)}
             className={`min-h-10 rounded-lg text-sm font-semibold transition-colors ${
-              mode === value ? 'bg-surface-white text-brand-ink shadow-sm' : 'text-brand-steel hover:text-brand-ink'
+              mode === value ? 'bg-surface-white text-brand-ink elev-1 ring-1 ring-line-soft' : 'text-brand-steel hover:text-brand-ink'
             }`}
           >
             {label}

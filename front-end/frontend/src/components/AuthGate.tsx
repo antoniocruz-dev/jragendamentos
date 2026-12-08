@@ -94,7 +94,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     const home = firstAllowedPath(user?.modules);
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-4">
-        <div className="max-w-sm text-center bg-surface-white border border-line-soft rounded-2xl p-8 space-y-3">
+        <div className="max-w-sm text-center bg-surface-white border border-line-soft rounded-2xl elev-1 p-8 space-y-3">
           <ShieldOff className="w-10 h-10 text-rose-700 mx-auto" />
           <h1 className="text-lg font-bold text-brand-ink">Sem acesso a este módulo</h1>
           <p className="text-sm text-brand-graphite">

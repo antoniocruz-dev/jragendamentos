@@ -3,12 +3,13 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LayoutDashboard, ClipboardList, DollarSign, Calendar, Loader2, AlertCircle, AlertTriangle, PackageX, Undo2, X } from 'lucide-react';
+import { LayoutDashboard, ClipboardList, DollarSign, Calendar, Loader2, AlertCircle, Wrench, AlertTriangle, PackageX, Undo2, X } from 'lucide-react';
 import { fetchApi } from '@/services/api';
 import { useAuth } from '@/services/auth';
 import { PayablesAlertModal } from '@/components/financial/PayablesAlertModal';
 import { hasModule, type AppModule } from '@/services/permissions';
-import { inputCls } from '@/components/crud';
+import { PageHeader, PageShell, inputCls } from '@/components/crud';
+import { ErrorState } from '@/components/feedback';
 
 // ==========================================
 // Tipos da API /dashboard/summary
@@ -102,7 +103,8 @@ interface Slice {
 
 // Paleta categórica (ordem fixa, tons médios legíveis no fundo claro). A cor segue a entidade, nunca a posição.
 const SERIES = ['#2fb81f', '#c9a24a', '#3987e5', '#d95926', '#9085e9', '#d55181', '#6b747a', '#199e70'];
-const SURFACE = '#ffffff'; // fundo dos cartões (surface-white): separa as fatias
+// Contorno entre as fatias = fundo do cartão no tema atual (separa as fatias em qualquer tema)
+const SURFACE = 'var(--color-surface-white)';
 
 const WO_STATUS: { key: string; label: string }[] = [
   { key: 'DRAFT', label: 'Rascunho' },
@@ -277,89 +279,87 @@ function Dashboard() {
     .reduce((a, s) => a + s.value, 0);
   const totalAppts = apptSlices.reduce((a, s) => a + s.value, 0);
 
+  const firstName = user?.name?.split(' ')[0];
+
   return (
-    <div className="min-h-full bg-surface-offwhite text-brand-ink px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+    <PageShell>
       {/* Contas a pagar: aparece uma vez a cada login, para quem tem o Financeiro */}
       <PayablesAlertModal enabled={can('FINANCIAL')} />
-      <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 border-b border-line-soft pb-4 sm:pb-6">
-          <div>
-            <h1 className="page-title text-brand-ink flex items-center gap-2.5">
-              <LayoutDashboard className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
-              Dashboard
-            </h1>
-            <p className="text-xs sm:text-sm text-brand-graphite mt-1">
-              Visão do período. Clique numa fatia ou na legenda para abrir a tela correspondente.
-            </p>
-          </div>
-          {/* "Nova Ordem de Serviço" fica só no menu (grupo Operação) */}
-        </header>
+      {/* "Nova Ordem de Serviço" fica só no menu (grupo Operação) */}
+      <PageHeader
+        icon={LayoutDashboard}
+        title={firstName ? `Olá, ${firstName}` : 'Dashboard'}
+        description="Visão do período. Clique numa fatia ou na legenda para abrir a tela correspondente."
+      />
 
-        {/* Filtro de período */}
-        <div className="flex flex-col lg:flex-row lg:items-center gap-3 bg-surface-white border border-line-soft rounded-2xl p-3">
-          <div role="group" aria-label="Período" className="flex gap-1.5 scroll-x snap-x -mx-3 px-3 sm:mx-0 sm:px-0 sm:flex-wrap pb-1 sm:pb-0">
-            {PRESETS.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                aria-pressed={preset === p.key}
-                onClick={() => choosePreset(p.key)}
-                className={`snap-start shrink-0 whitespace-nowrap min-h-11 sm:min-h-9 px-3.5 rounded-full text-sm sm:text-xs font-semibold border transition-colors ${
-                  preset === p.key
-                    ? 'bg-brand-ink text-white border-brand-ink'
-                    : 'bg-surface-white text-brand-graphite border-line hover:border-brand-steel hover:text-brand-ink'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center lg:ml-auto text-sm">
-            <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-brand-graphite min-w-0">
-              De
-              <input
-                type="date"
-                value={range.from}
-                max={range.to}
-                onChange={(e) => changeDate('from', e.target.value)}
-                className={`${inputCls} min-w-0 sm:min-h-9 sm:py-1 tabular`}
-              />
-            </label>
-            <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-brand-graphite min-w-0">
-              até
-              <input
-                type="date"
-                value={range.to}
-                min={range.from}
-                onChange={(e) => changeDate('to', e.target.value)}
-                className={`${inputCls} min-w-0 sm:min-h-9 sm:py-1 tabular`}
-              />
-            </label>
-          </div>
-        </div>
-
-        {data?.alerts && <AlertsPanel alerts={data.alerts} onResolved={() => setReloadKey((k) => k + 1)} />}
-
-        {invalidRange ? (
-          <Notice text="Escolha uma data inicial anterior à data final." />
-        ) : error ? (
-          <div className="bg-surface-white border border-line-soft rounded-2xl p-8 text-center space-y-3">
-            <AlertCircle className="w-8 h-8 text-rose-700 mx-auto" />
-            <p className="text-sm text-brand-graphite">{error}</p>
+      {/* Filtro de período */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3 bg-surface-white border border-line-soft rounded-2xl elev-1 p-2.5 sm:p-3">
+        <div role="group" aria-label="Período" className="flex gap-1.5 scroll-x snap-x -mx-2.5 px-2.5 sm:mx-0 sm:px-0 sm:flex-wrap pb-1 sm:pb-0">
+          {PRESETS.map((p) => (
             <button
-              onClick={() => {
-                setLoading(true);
-                setReloadKey((k) => k + 1);
-              }}
-              className="text-sm font-semibold text-brand-graphite hover:text-brand-graphite"
+              key={p.key}
+              type="button"
+              aria-pressed={preset === p.key}
+              onClick={() => choosePreset(p.key)}
+              className={`snap-start shrink-0 whitespace-nowrap min-h-11 sm:min-h-9 px-4 rounded-full text-sm sm:text-xs font-semibold border transition-[background-color,border-color,color] duration-200 ${
+                preset === p.key
+                  ? 'bg-neon-primary border-neon-primary elev-1'
+                  : 'bg-surface-muted/60 text-brand-graphite border-transparent hover:border-line hover:text-brand-ink'
+              }`}
             >
-              Tentar novamente
+              {p.label}
             </button>
-          </div>
-        ) : !data ? (
-          <LoadingBlock />
-        ) : (
-          <div className={`grid gap-6 md:grid-cols-2 ${data.revenue ? 'xl:grid-cols-3' : ''} transition-opacity ${loading ? 'opacity-50' : ''}`}>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center lg:ml-auto text-sm">
+          <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-semibold text-brand-steel min-w-0">
+            De
+            <input
+              type="date"
+              value={range.from}
+              max={range.to}
+              onChange={(e) => changeDate('from', e.target.value)}
+              className={`${inputCls} min-w-0 sm:min-h-9 sm:py-1 tabular`}
+            />
+          </label>
+          <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-semibold text-brand-steel min-w-0">
+            até
+            <input
+              type="date"
+              value={range.to}
+              min={range.from}
+              onChange={(e) => changeDate('to', e.target.value)}
+              className={`${inputCls} min-w-0 sm:min-h-9 sm:py-1 tabular`}
+            />
+          </label>
+        </div>
+      </div>
+
+      {data?.alerts && <AlertsPanel alerts={data.alerts} onResolved={() => setReloadKey((k) => k + 1)} />}
+
+      {invalidRange ? (
+        <Notice text="Escolha uma data inicial anterior à data final." />
+      ) : error ? (
+        <ErrorState
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      ) : !data ? (
+        <LoadingBlock />
+      ) : (
+        <div className={`space-y-5 sm:space-y-6 transition-opacity ${loading ? 'opacity-50' : ''}`} aria-busy={loading || undefined}>
+          {/* Indicadores do período (os mesmos números do centro de cada gráfico) */}
+          <ul className={`grid grid-cols-2 gap-3 sm:gap-4 ${data.revenue ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`} aria-label="Indicadores do período">
+            <Kpi icon={ClipboardList} label="OS no período" value={int(totalOrders)} />
+            <Kpi icon={Wrench} label="No pátio" value={int(inShop)} hint="aprovadas, em execução ou aguardando" />
+            {data.revenue && <Kpi icon={DollarSign} label="Faturado" value={brl(data.revenue.total)} hint={`${int(data.revenue.orders)} OS pagas`} highlight />}
+            <Kpi icon={Calendar} label="Agendamentos" value={int(totalAppts)} />
+          </ul>
+
+          <div className={`grid gap-5 sm:gap-6 md:grid-cols-2 ${data.revenue ? 'xl:grid-cols-3' : ''}`}>
             <PieCard
               title="Ordens de Serviço por status"
               subtitle="OS abertas no período"
@@ -399,14 +399,50 @@ function Dashboard() {
               emptyText="Nenhum agendamento neste período."
             />
           </div>
-        )}
+        </div>
+      )}
+    </PageShell>
+  );
+}
+
+/** Indicador do período: ícone em selo, rótulo e valor em destaque (sem gráfico, leitura rápida). */
+function Kpi({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  highlight = false,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string;
+  hint?: string;
+  highlight?: boolean;
+}) {
+  return (
+    <li
+      className={`relative overflow-hidden rounded-2xl border p-3.5 sm:p-4 elev-1 animate-fade-up ${
+        highlight ? 'bg-carbon text-chrome-fg border-transparent col-span-2 lg:col-span-1' : 'bg-surface-white border-line-soft'
+      }`}
+    >
+      {highlight && <span aria-hidden className="brand-rule absolute inset-x-0 top-0 h-1" />}
+      <div className="flex items-center gap-2">
+        <span
+          aria-hidden
+          className={`grid place-items-center w-8 h-8 rounded-xl shrink-0 ${highlight ? 'bg-neon-primary' : 'bg-neon-muted text-neon-deep'}`}
+        >
+          <Icon className="w-4 h-4" />
+        </span>
+        <span className={`text-xs font-semibold uppercase tracking-wide ${highlight ? 'text-chrome-muted' : 'text-brand-steel'}`}>{label}</span>
       </div>
-    </div>
+      <p className="mt-2.5 font-display not-italic text-[clamp(1.5rem,1.2rem+1.2vw,2rem)] leading-none tabular">{value}</p>
+      {hint && <p className={`mt-1.5 text-xs truncate ${highlight ? 'text-chrome-muted' : 'text-brand-steel'}`}>{hint}</p>}
+    </li>
   );
 }
 
 function Notice({ text }: { text: string }) {
-  return <div className="bg-surface-white border border-line-soft rounded-2xl p-8 text-center text-sm text-brand-graphite">{text}</div>;
+  return <div className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-8 text-center text-sm text-brand-graphite">{text}</div>;
 }
 
 // ==========================================
@@ -467,9 +503,9 @@ function PieCard({
   const open = (s: Slice) => canOpen && router.push(s.href);
 
   return (
-    <section className="bg-surface-white border border-line-soft rounded-2xl p-5 flex flex-col">
+    <section className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-5 flex flex-col animate-fade-up">
       <div className="flex items-start gap-3 mb-4">
-        <div className="bg-surface-muted border border-line p-2 rounded-lg text-brand-graphite">
+        <div className="grid place-items-center w-9 h-9 shrink-0 rounded-xl bg-neon-muted text-neon-deep">
           <Icon className="w-4 h-4" />
         </div>
         <div>
@@ -499,7 +535,7 @@ function PieCard({
                     key={a.key}
                     d={arcPath(c, c, hover === a.key ? r + 3 : r, inner, a.start, a.end)}
                     fill={a.color}
-                    stroke={SURFACE}
+                    style={{ stroke: SURFACE }}
                     strokeWidth={2}
                     strokeLinejoin="round"
                     opacity={hover && hover !== a.key ? 0.45 : 1}

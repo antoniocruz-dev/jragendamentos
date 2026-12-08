@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { fetchApi } from '@/services/api';
 import { toast } from '@/components/feedback';
-import { TablePager, usePaged } from '@/components/crud';
+import { PageHeader, TablePager, usePaged } from '@/components/crud';
 import { useAuth } from '@/services/auth';
 import { PROFILE_LABELS, PROFILE_ORDER, type StaffProfile } from '@/services/permissions';
 
@@ -65,15 +65,11 @@ export default function TeamPage() {
   return (
     <div className="min-h-full bg-surface-offwhite text-brand-ink px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
       <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
-        <div className="border-b border-line-soft pb-4 sm:pb-6">
-          <h1 className="page-title text-brand-ink flex items-center gap-2.5">
-            <UserCog className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
-            Equipe
-          </h1>
-          <p className="text-xs sm:text-sm text-brand-graphite mt-1">
-            Cadastre os usuários da oficina e defina quais módulos cada perfil pode acessar.
-          </p>
-        </div>
+        <PageHeader
+          icon={UserCog}
+          title="Equipe"
+          description="Cadastre os usuários da oficina e defina quais módulos cada perfil pode acessar."
+        />
 
         <div className="grid grid-cols-2 sm:flex gap-1.5">
           {(
@@ -184,14 +180,14 @@ function UsersTab() {
       <div className="flex sm:justify-end">
         <button
           onClick={() => setShowForm(true)}
-          className="w-full sm:w-auto justify-center inline-flex items-center gap-2 bg-neon-primary hover:bg-neon-deep text-brand-ink font-bold px-4 py-2.5 rounded-xl text-sm shadow-md shadow-neon-primary/20"
+          className="w-full sm:w-auto justify-center inline-flex items-center gap-2 bg-neon-primary hover:bg-neon-soft text-brand-ink font-bold px-4 py-2.5 rounded-xl text-sm elev-1"
         >
           <UserPlus className="w-5 h-5" />
           Novo usuário
         </button>
       </div>
 
-      <div className="bg-surface-white border border-line-soft rounded-2xl overflow-hidden">
+      <div className="bg-surface-white border border-line-soft rounded-2xl elev-1 overflow-hidden">
         {error ? (
           <div className="p-6 text-sm text-rose-700">{error}</div>
         ) : loading ? (
@@ -201,7 +197,7 @@ function UsersTab() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-brand-graphite">
-              <thead className="bg-surface-offwhite/80 text-xs uppercase font-bold text-brand-graphite border-b border-line-soft">
+              <thead className="bg-surface-muted/60 text-xs uppercase tracking-wide font-bold text-brand-steel border-b border-line-soft">
                 <tr>
                   <th className="py-3 px-3 sm:px-5">Nome</th>
                   <th className="hidden md:table-cell py-3 px-3 sm:px-5">Contato</th>
@@ -422,7 +418,7 @@ function NewUserModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div className="fixed inset-0 z-[80] bg-scrim/55 backdrop-blur-sm animate-backdrop-in flex items-end sm:items-center justify-center sm:p-4">
       <form
         onSubmit={handleSubmit}
         className="w-full sm:max-w-lg max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain bg-surface-white border border-line-soft rounded-t-2xl sm:rounded-2xl shadow-2xl pb-[env(safe-area-inset-bottom)] sm:pb-0"
@@ -490,7 +486,7 @@ function NewUserModal({
           <button
             type="submit"
             disabled={saving}
-            className="px-5 py-2.5 rounded-xl bg-neon-primary hover:bg-neon-deep text-brand-ink text-sm font-bold disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl bg-neon-primary hover:bg-neon-soft text-brand-ink text-sm font-bold disabled:opacity-50"
           >
             {saving ? 'Salvando...' : 'Cadastrar'}
           </button>
@@ -551,7 +547,7 @@ function EditUserModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div className="fixed inset-0 z-[80] bg-scrim/55 backdrop-blur-sm animate-backdrop-in flex items-end sm:items-center justify-center sm:p-4">
       <form
         onSubmit={handleSubmit}
         className="w-full sm:max-w-lg max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain bg-surface-white border border-line-soft rounded-t-2xl sm:rounded-2xl shadow-2xl pb-[env(safe-area-inset-bottom)] sm:pb-0"
@@ -600,7 +596,7 @@ function EditUserModal({
           <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl bg-surface-muted hover:bg-surface-strong text-sm font-semibold text-brand-graphite">
             Cancelar
           </button>
-          <button type="submit" disabled={saving} className="px-5 py-2.5 rounded-xl bg-neon-primary hover:bg-neon-deep text-brand-ink text-sm font-bold disabled:opacity-50">
+          <button type="submit" disabled={saving} className="px-5 py-2.5 rounded-xl bg-neon-primary hover:bg-neon-soft text-brand-ink text-sm font-bold disabled:opacity-50">
             {saving ? 'Salvando...' : 'Salvar'}
           </button>
         </div>
@@ -669,19 +665,19 @@ function ProfilesTab() {
     }
   }
 
-  if (error) return <div className="bg-surface-white border border-line-soft rounded-2xl p-6 text-sm text-rose-700">{error}</div>;
+  if (error) return <div className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-6 text-sm text-rose-700">{error}</div>;
   if (!data)
     return (
-      <div className="bg-surface-white border border-line-soft rounded-2xl p-12 flex justify-center text-brand-graphite">
+      <div className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-12 flex justify-center text-brand-graphite">
         <Loader2 className="w-6 h-6 animate-spin" />
       </div>
     );
 
   return (
     <div className="space-y-3">
-      <div className="bg-surface-white border border-line-soft rounded-2xl overflow-x-auto">
+      <div className="bg-surface-white border border-line-soft rounded-2xl elev-1 overflow-x-auto">
         <table className="w-full text-sm text-brand-graphite">
-          <thead className="bg-surface-offwhite/80 text-xs uppercase font-bold text-brand-graphite border-b border-line-soft">
+          <thead className="bg-surface-muted/60 text-xs uppercase tracking-wide font-bold text-brand-steel border-b border-line-soft">
             <tr>
               <th className="sticky left-0 z-10 bg-surface-offwhite py-3 px-3 sm:px-5 text-left">Perfil</th>
               {data.modules.map((m) => (
@@ -743,7 +739,7 @@ function ProfilesTab() {
                       <button
                         onClick={() => save(p.profile)}
                         disabled={savingProfile === p.profile}
-                        className="inline-flex items-center gap-1.5 bg-neon-primary hover:bg-neon-deep text-brand-ink px-3 py-1.5 rounded-lg text-xs font-bold disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 bg-neon-primary hover:bg-neon-soft text-brand-ink px-3 py-1.5 rounded-lg text-xs font-bold disabled:opacity-50"
                       >
                         {savingProfile === p.profile ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />

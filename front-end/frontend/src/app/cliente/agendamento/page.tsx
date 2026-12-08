@@ -240,7 +240,7 @@ export default function ClienteAgendamento() {
                       className={cn(
                         'min-h-11 rounded-xl border text-sm font-bold transition-all duration-200 active:scale-95 disabled:opacity-40 disabled:line-through disabled:cursor-not-allowed',
                         time === s.time
-                          ? 'bg-neon-primary text-brand-ink border-neon-deep shadow-[0_0_12px_rgba(63,224,31,0.45)]'
+                          ? 'bg-neon-primary text-brand-ink border-neon-deep shadow-[0_0_12px_color-mix(in_oklab,var(--color-neon-primary)_45%,transparent)]'
                           : 'border-brand-steel/40 hover:border-brand-graphite',
                       )}
                     >

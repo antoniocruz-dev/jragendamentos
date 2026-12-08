@@ -7,19 +7,26 @@ import { cn } from '@/lib/cn';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
-/** Efeitos do Design System (ui_effects). Toque mínimo de 44x44px. */
+/**
+ * Hierarquia de ações (igual em todas as telas):
+ * - primary: a ação principal da tela/modal (Salvar, Criar, Entrar). Uma por contexto.
+ * - secondary: ações de apoio (Cancelar, Exportar, Filtrar).
+ * - ghost: ações discretas (Voltar, links de texto).
+ * - danger: ações que apagam, cancelam ou estornam.
+ * Toque mínimo de 44x44px.
+ */
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'bg-neon-primary text-brand-ink font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-neon-soft hover:shadow-[0_0_16px_rgba(62,224,31,0.5)] active:scale-95',
+    'bg-neon-primary font-bold elev-1 transition-[background-color,transform,box-shadow] duration-200 ease-out hover:bg-neon-soft hover:-translate-y-px hover:elev-2 active:translate-y-0 active:scale-[0.98]',
   secondary:
-    'bg-surface-white border border-brand-graphite text-brand-graphite font-semibold transition-all duration-200 hover:bg-brand-graphite hover:text-white active:scale-95',
-  ghost: 'text-brand-graphite font-semibold transition-colors duration-200 hover:bg-brand-steel/10 active:scale-95',
+    'bg-surface-white border border-line text-brand-ink font-semibold transition-colors duration-200 hover:bg-surface-muted hover:border-brand-steel/50 active:scale-[0.98]',
+  ghost: 'text-brand-graphite font-semibold transition-colors duration-200 hover:bg-surface-muted hover:text-brand-ink active:scale-[0.98]',
   danger:
-    'bg-surface-white border border-red-700 text-red-700 font-semibold transition-all duration-200 hover:bg-red-700 hover:text-white active:scale-95',
+    'bg-surface-white border border-red-200 text-red-700 font-semibold transition-colors duration-200 hover:bg-red-50 hover:border-red-300 active:scale-[0.98]',
 };
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 min-h-11 min-w-11 px-4 rounded-xl text-sm select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-deep focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none';
+  'inline-flex items-center justify-center gap-2 min-h-11 min-w-11 px-4 rounded-xl text-sm select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-deep focus-visible:ring-offset-2 focus-visible:ring-offset-surface-white disabled:opacity-50 disabled:pointer-events-none';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;

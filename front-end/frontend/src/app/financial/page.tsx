@@ -25,7 +25,7 @@ import { ErrorState, ListSkeleton } from '@/components/feedback';
 import { toast } from '@/components/feedback';
 import { useAuth } from '@/services/auth';
 import { PROFILE_LABELS, canManageRecords, type StaffProfile } from '@/services/permissions';
-import { ActionBtn, Field, FormError, Modal, ModalActions, TablePager, errorMessage, inputCls, usePaged } from '@/components/crud';
+import { ActionBtn, Field, FormError, Modal, ModalActions, PageHeader, TablePager, errorMessage, inputCls, usePaged } from '@/components/crud';
 import { CommissionReceiptModal } from '@/components/financial/CommissionReceiptModal';
 import { ValeModal, printValeReceipt } from '@/components/financial/ValeModal';
 import {
@@ -204,38 +204,34 @@ function Financial() {
   return (
     <div className="min-h-full bg-surface-offwhite text-brand-ink px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
       <div className="max-w-7xl mx-auto space-y-5">
-        <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line-soft pb-5">
-          <div>
-            <h1 className="page-title text-brand-ink flex items-center gap-2.5">
-              <Wallet className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
-              Financeiro
-            </h1>
-            <p className="text-xs sm:text-sm text-brand-graphite mt-1">
-              Gestão interna: faturamento, custo de peças, mão de obra, ISS, comissões e despesas. Não compartilhe com clientes.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 sm:flex gap-2">
-            <button
-              onClick={() => runExport('excel')}
-              disabled={!report || !!exporting}
-              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 sm:py-2 rounded-lg text-sm font-semibold bg-emerald-600/20 text-emerald-700 border border-emerald-500/30 hover:bg-emerald-600/30 disabled:opacity-50"
-            >
-              {exporting === 'excel' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
-              Excel
-            </button>
-            <button
-              onClick={() => runExport('pdf')}
-              disabled={!report || !!exporting}
-              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 sm:py-2 rounded-lg text-sm font-semibold bg-rose-600/15 text-rose-700 border border-rose-500/30 hover:bg-rose-600/25 disabled:opacity-50"
-            >
-              {exporting === 'pdf' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
-              PDF
-            </button>
-          </div>
-        </header>
+        <PageHeader
+          icon={Wallet}
+          title="Financeiro"
+          description="Gestão interna: faturamento, custo de peças, mão de obra, ISS, comissões e despesas. Não compartilhe com clientes."
+          actions={
+            <>
+              <button
+                onClick={() => runExport('excel')}
+                disabled={!report || !!exporting}
+                className="inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl text-sm font-semibold bg-surface-white border border-line text-brand-ink hover:bg-surface-muted elev-1 disabled:opacity-50"
+              >
+                {exporting === 'excel' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4 text-emerald-700" />}
+                Excel
+              </button>
+              <button
+                onClick={() => runExport('pdf')}
+                disabled={!report || !!exporting}
+                className="inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl text-sm font-semibold bg-surface-white border border-line text-brand-ink hover:bg-surface-muted elev-1 disabled:opacity-50"
+              >
+                {exporting === 'pdf' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4 text-rose-700" />}
+                PDF
+              </button>
+            </>
+          }
+        />
 
         {/* Filtros */}
-        <section className="bg-surface-white border border-line-soft rounded-2xl p-3 space-y-3">
+        <section className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-3 space-y-3">
           <div className="flex flex-col xl:flex-row xl:items-center gap-3">
             <div className="flex gap-1.5 scroll-x -mx-3 px-3 sm:mx-0 sm:px-0 sm:flex-wrap pb-1 sm:pb-0">
               {PRESETS.map((p) => (
@@ -323,7 +319,7 @@ function Financial() {
 }
 
 function Box({ children }: { children: React.ReactNode }) {
-  return <div className="bg-surface-white border border-line-soft rounded-2xl p-8 text-center text-sm text-brand-graphite">{children}</div>;
+  return <div className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-8 text-center text-sm text-brand-graphite">{children}</div>;
 }
 
 function Card({ label, value, hint, tone = 'neutral' }: { label: string; value: string; hint?: string; tone?: 'neutral' | 'good' | 'bad' }) {
@@ -371,7 +367,7 @@ function SummaryTab({ report }: { report: FinancialReport }) {
       </div>
 
       <div className="grid lg:grid-cols-5 gap-5">
-        <section className="lg:col-span-2 bg-surface-white border border-line-soft rounded-2xl overflow-hidden">
+        <section className="lg:col-span-2 bg-surface-white border border-line-soft rounded-2xl elev-1 overflow-hidden">
           <h2 className="px-4 py-3 font-bold text-brand-ink border-b border-line-soft">Demonstrativo do resultado (gerencial)</h2>
           <table className="w-full text-sm">
             <tbody className="divide-y divide-line-soft/80">
@@ -395,13 +391,13 @@ function SummaryTab({ report }: { report: FinancialReport }) {
           )}
         </section>
 
-        <section className="lg:col-span-3 bg-surface-white border border-line-soft rounded-2xl overflow-hidden">
+        <section className="lg:col-span-3 bg-surface-white border border-line-soft rounded-2xl elev-1 overflow-hidden">
           <h2 className="px-4 py-3 font-bold text-brand-ink border-b border-line-soft">
             ISS e resultado por {GROUP_LABELS[report.period.groupBy].toLowerCase()}
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-[11px] uppercase text-brand-graphite bg-surface-offwhite/60">
+              <thead className="text-[11px] uppercase tracking-wide text-brand-steel bg-surface-muted/60">
                 <tr>
                   {[GROUP_LABELS[report.period.groupBy], 'OS', 'Faturado', 'Mão de obra', 'ISS', 'Lucro bruto', 'Comissões', 'Despesas', 'Resultado'].map((h, i) => (
                     <th key={h} className={`px-3 py-2 ${i > 1 ? 'text-right' : 'text-left'} whitespace-nowrap`}>{h}</th>
@@ -495,10 +491,10 @@ function OrdersTab({ report, isManager, onChanged }: { report: FinancialReport; 
 
   const cols = ['Data', 'OS', 'Veículo / Placa (Serviço)', 'Cliente', 'Custo peça', 'Venda peça', 'Mecânico', 'Mão de obra', 'Desconto', 'Total cobrado', 'Lucro oficina', 'ISS', 'Comissão', 'Pagamento', ''];
   return (
-    <section className="bg-surface-white border border-line-soft rounded-2xl overflow-hidden">
+    <section className="bg-surface-white border border-line-soft rounded-2xl elev-1 overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="uppercase text-brand-graphite bg-surface-offwhite/60">
+          <thead className="uppercase tracking-wide text-brand-steel bg-surface-muted/60">
             <tr>{cols.map((h, i) => <th key={i} className={`px-2.5 py-2.5 whitespace-nowrap ${[4, 5, 7, 8, 9, 10, 11, 12].includes(i) ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-line-soft/80 tabular-nums">
@@ -581,7 +577,7 @@ function MechanicsTab({ report, staff, meta, onChanged }: { report: FinancialRep
         &quot;Pago no período&quot; soma as despesas da categoria &quot;Pagamento de comissão&quot;; &quot;Vales&quot; são os adiantamentos (Despesas &gt; Novo vale), descontados do saldo a pagar.
       </p>
       {report.mechanics.map((m) => (
-        <section key={m.id ?? 'none'} className="bg-surface-white border border-line-soft rounded-2xl overflow-hidden">
+        <section key={m.id ?? 'none'} className="bg-surface-white border border-line-soft rounded-2xl elev-1 overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-4 py-3 border-b border-line-soft">
             <h2 className="font-bold text-brand-ink">{m.name}</h2>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-6 gap-y-1 text-sm tabular-nums">
@@ -655,7 +651,7 @@ function MechanicItemsTable({ items }: { items: FinancialReport['mechanics'][num
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs tabular-nums">
-        <thead className="uppercase text-brand-graphite bg-surface-offwhite/60">
+        <thead className="uppercase tracking-wide text-brand-steel bg-surface-muted/60">
           <tr><th className="px-3 py-2 text-left">Data</th><th className="px-3 py-2 text-left">OS</th><th className="px-3 py-2 text-left">Veículo / Placa</th><th className="px-3 py-2 text-left">Serviço</th><th className="px-3 py-2 text-right">Mão de obra</th><th className="px-3 py-2 text-right">Comissão</th></tr>
         </thead>
         <tbody className="divide-y divide-line-soft/80">
@@ -826,9 +822,9 @@ function ExpensesTab({ report, staff, meta, isManager, onChanged }: { report: Fi
       )}
       <Fireworks burstKey={burst} />
 
-      <section className="bg-surface-white border border-line-soft rounded-2xl overflow-x-auto">
+      <section className="bg-surface-white border border-line-soft rounded-2xl elev-1 overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-[11px] uppercase text-brand-graphite bg-surface-offwhite/60">
+          <thead className="text-[11px] uppercase tracking-wide text-brand-steel bg-surface-muted/60">
             <tr><th className="px-3 py-2 text-left">Data</th><th className="px-3 py-2 text-left">Descrição</th><th className="px-3 py-2 text-left">Categoria</th><th className="px-3 py-2 text-right">Valor</th><th className="px-3 py-2 text-left">Quem pagou</th><th className="px-3 py-2 text-left">Pagamento</th><th className="px-3 py-2" /></tr>
           </thead>
           <tbody className="divide-y divide-line-soft/80 tabular-nums">
@@ -858,7 +854,7 @@ function ExpensesTab({ report, staff, meta, isManager, onChanged }: { report: Fi
       </section>
 
       {e.byCategory.length > 0 && (
-        <section className="bg-surface-white border border-line-soft rounded-2xl p-4">
+        <section className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-4">
           <h3 className="text-sm font-bold text-brand-ink mb-2">Por categoria</h3>
           <ul className="grid sm:grid-cols-2 gap-x-8 gap-y-1 text-sm">
             {e.byCategory.map((c) => (
@@ -1091,7 +1087,7 @@ function SettingsTab({ isManager, meta, onSaved }: { isManager: boolean; meta: F
 
   return (
     <div className="grid lg:grid-cols-2 gap-5">
-      <form onSubmit={save} className="bg-surface-white border border-line-soft rounded-2xl p-5 space-y-3">
+      <form onSubmit={save} className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-5 space-y-3">
         <h2 className="font-bold text-brand-ink">Dados fiscais da oficina</h2>
         <Field label="Nome da oficina (cabeçalho dos relatórios)">
           <input disabled={!isManager} value={form.companyName ?? ''} onChange={(e) => set('companyName', e.target.value)} className={inputCls} />
@@ -1120,7 +1116,7 @@ function SettingsTab({ isManager, meta, onSaved }: { isManager: boolean; meta: F
         )}
       </form>
 
-      <section className="bg-surface-white border border-line-soft rounded-2xl p-5 space-y-3 text-sm text-brand-graphite leading-relaxed">
+      <section className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-5 space-y-3 text-sm text-brand-graphite leading-relaxed">
         <h2 className="font-bold text-brand-ink">Como o ISS é calculado</h2>
         <ul className="list-disc pl-5 space-y-1.5">
           <li>O ISS é municipal (LC 116/2003). Conserto e manutenção de veículos é o <b>item 14.01</b>; em <b>Parauapebas/PA</b> a alíquota é <b>5%</b> (Código Tributário Municipal).</li>
@@ -1203,11 +1199,11 @@ function RefundsTab({ isAdmin, onChanged }: { isAdmin: boolean; onChanged: () =>
       ) : !rows ? (
         <ListSkeleton rows={2} />
       ) : rows.length === 0 ? (
-        <div className="bg-surface-white border border-line-soft rounded-2xl p-8 text-center text-sm text-brand-graphite">Nenhuma pendência de estorno.</div>
+        <div className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-8 text-center text-sm text-brand-graphite">Nenhuma pendência de estorno.</div>
       ) : (
         <ul className="space-y-3">
           {rows.map((r) => (
-            <li key={r.id} className="bg-surface-white border border-line-soft rounded-2xl p-4 space-y-2">
+            <li key={r.id} className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-4 space-y-2">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="font-bold text-brand-ink">

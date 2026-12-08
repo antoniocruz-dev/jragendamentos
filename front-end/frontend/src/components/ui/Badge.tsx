@@ -4,14 +4,14 @@ import { cn } from '@/lib/cn';
 type Tone = 'neon' | 'graphite' | 'muted' | 'deep' | 'danger';
 
 const TONES: Record<Tone, string> = {
-  neon: 'bg-neon-primary text-brand-ink',
-  deep: 'bg-neon-muted text-brand-ink border border-neon-deep/40',
-  graphite: 'bg-brand-graphite text-white',
-  muted: 'bg-surface-offwhite text-brand-graphite border border-brand-steel/40',
+  neon: 'bg-neon-primary',
+  deep: 'bg-neon-muted text-neon-deep border border-neon-deep/30',
+  graphite: 'bg-brand-graphite text-surface-white',
+  muted: 'bg-surface-muted text-brand-graphite border border-line',
   danger: 'bg-red-50 text-red-800 border border-red-200',
 };
 
-/** Badge de status. `pulse` = badge neon pulsante (orçamento aguardando decisão). */
+/** Badge de status. `pulse` = badge pulsante na cor de destaque (orçamento aguardando decisão). */
 export function Badge({ tone = 'muted', pulse, className, children }: { tone?: Tone; pulse?: boolean; className?: string; children: React.ReactNode }) {
   return (
     <span
@@ -22,7 +22,7 @@ export function Badge({ tone = 'muted', pulse, className, children }: { tone?: T
         className,
       )}
     >
-      {pulse && <span className="w-1.5 h-1.5 rounded-full bg-brand-ink" aria-hidden />}
+      {pulse && <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden />}
       {children}
     </span>
   );

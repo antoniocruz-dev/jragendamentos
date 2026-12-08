@@ -13,7 +13,9 @@ const ACCENT: Record<Accent, string> = {
   none: '',
 };
 
-/** Card padrão: fundo branco, borda sutil, entrada fade-in + slide-up e borda esquerda de status. */
+const SURFACE = 'bg-surface-white border border-line-soft rounded-2xl p-4 elev-1 animate-fade-up';
+
+/** Card padrão: superfície do tema, sombra em camadas, entrada fade-in + slide-up e borda esquerda de status. */
 export function Card({
   accent = 'none',
   className,
@@ -30,12 +32,7 @@ export function Card({
 }) {
   return (
     <Tag
-      className={cn(
-        'bg-surface-white border border-brand-steel/30 rounded-2xl p-4 shadow-sm animate-fade-up',
-        accent !== 'none' && 'border-l-4',
-        ACCENT[accent],
-        className,
-      )}
+      className={cn(SURFACE, accent !== 'none' && 'border-l-4', ACCENT[accent], className)}
       style={delay ? { animationDelay: `${delay}ms` } : undefined}
     >
       {children}
@@ -61,7 +58,8 @@ export function CardLink({
     <Link
       href={href}
       className={cn(
-        'block bg-surface-white border border-brand-steel/30 rounded-2xl p-4 shadow-sm animate-fade-up transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-graphite',
+        SURFACE,
+        'block transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:elev-2 hover:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-deep',
         accent !== 'none' && 'border-l-4',
         ACCENT[accent],
         className,

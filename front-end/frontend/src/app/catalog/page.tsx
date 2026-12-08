@@ -6,7 +6,7 @@ import { fetchApi } from '@/services/api';
 import { useAuth } from '@/services/auth';
 import { canManageRecords } from '@/services/permissions';
 import { useSearchParams } from 'next/navigation';
-import { ActionBtn, Field, FormError, Modal, ModalActions, TablePager, errorMessage, inputCls, usePaged } from '@/components/crud';
+import { ActionBtn, Field, FormError, Modal, ModalActions, PageHeader, TablePager, errorMessage, inputCls, primaryBtnCls, usePaged } from '@/components/crud';
 
 interface ServiceItem {
   id: string;
@@ -108,24 +108,17 @@ export default function CatalogPage() {
   return (
     <div className="min-h-full bg-surface-offwhite text-brand-ink px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
       <div className="max-w-6xl mx-auto space-y-5 sm:space-y-6">
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 border-b border-line-soft pb-4 sm:pb-6">
-          <div>
-            <h1 className="page-title text-brand-ink flex items-center gap-2.5">
-              <Package className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
-              Peças &amp; Serviços
-            </h1>
-            <p className="text-brand-graphite mt-1 text-xs sm:text-sm">
-              Tabela de mão de obra e estoque de peças usados na abertura das OS.
-            </p>
-          </div>
-          <button
-            onClick={() => (tab === 'services' ? setEditingService(null) : setEditingProduct(null))}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-neon-primary hover:bg-neon-soft text-brand-ink font-bold text-sm rounded-xl"
-          >
-            <Plus className="w-4 h-4" />
-            {tab === 'services' ? 'Novo serviço' : 'Nova peça'}
-          </button>
-        </header>
+        <PageHeader
+          icon={Package}
+          title="Peças & Serviços"
+          description="Tabela de mão de obra e estoque de peças usados na abertura das OS."
+          actions={
+            <button onClick={() => (tab === 'services' ? setEditingService(null) : setEditingProduct(null))} className={primaryBtnCls}>
+              <Plus className="w-4 h-4" />
+              {tab === 'services' ? 'Novo serviço' : 'Nova peça'}
+            </button>
+          }
+        />
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div className="grid grid-cols-2 sm:inline-flex bg-surface-white border border-line rounded-lg p-1">
@@ -161,10 +154,10 @@ export default function CatalogPage() {
         ) : error ? (
           <FormError message={error} />
         ) : (
-          <div className="bg-surface-white border border-line-soft rounded-2xl overflow-x-auto">
+          <div className="bg-surface-white border border-line-soft rounded-2xl elev-1 overflow-x-auto">
             {tab === 'services' ? (
               <table className="w-full text-left text-sm text-brand-graphite">
-                <thead className="bg-surface-white/60 text-xs uppercase text-brand-graphite border-b border-line">
+                <thead className="bg-surface-muted/60 text-xs uppercase tracking-wide text-brand-steel border-b border-line-soft">
                   <tr>
                     <th className="py-3 px-3 sm:px-4">Serviço</th>
                     <th className="py-3 px-3 sm:px-4">Preço</th>
@@ -206,7 +199,7 @@ export default function CatalogPage() {
               </table>
             ) : (
               <table className="w-full text-left text-sm text-brand-graphite">
-                <thead className="bg-surface-white/60 text-xs uppercase text-brand-graphite border-b border-line">
+                <thead className="bg-surface-muted/60 text-xs uppercase tracking-wide text-brand-steel border-b border-line-soft">
                   <tr>
                     <th className="py-3 px-3 sm:px-4">Peça</th>
                     <th className="hidden sm:table-cell py-3 px-4">Custo</th>

@@ -381,7 +381,7 @@ export default function WorkOrderDetailPage() {
           <p className="text-brand-graphite text-sm mb-6">{error || 'O ID informado não existe no sistema.'}</p>
           <button
             onClick={() => router.push('/')}
-            className="px-5 py-2.5 bg-neon-primary hover:bg-neon-deep text-brand-ink font-bold rounded-lg text-sm"
+            className="px-5 py-2.5 bg-neon-primary hover:bg-neon-soft text-brand-ink font-bold rounded-lg text-sm"
           >
             Voltar para o Painel
           </button>
@@ -392,7 +392,7 @@ export default function WorkOrderDetailPage() {
 
   return (
     <>
-      <header className="brand-header text-white sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
+      <header className="brand-header sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-2.5">
           <BrandMark size={36} className="w-9 h-9" />
           <BrandName className="text-base sm:text-lg" />
@@ -499,7 +499,7 @@ export default function WorkOrderDetailPage() {
 
           {/* Card: Mecânico responsável (só a equipe vê) */}
           {isStaff && (
-            <div className="bg-surface-white border border-line-soft rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-4 sm:p-5 shadow-sm flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3 min-w-0">
                 <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${order.operator ? 'bg-brand-graphite text-neon-primary' : 'bg-orange-500/10 text-orange-700'}`}>
                   <Wrench className="h-5 w-5" aria-hidden />
@@ -522,7 +522,7 @@ export default function WorkOrderDetailPage() {
                   className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-all active:scale-95 ${
                     order.operator
                       ? 'border border-brand-graphite bg-surface-white text-brand-graphite hover:bg-brand-graphite hover:text-white'
-                      : 'bg-neon-primary text-brand-ink hover:bg-neon-soft hover:shadow-[0_0_16px_rgba(63,224,31,0.45)]'
+                      : 'bg-neon-primary text-brand-ink hover:bg-neon-soft hover:elev-2'
                   }`}
                 >
                   <User className="h-4 w-4" aria-hidden />
@@ -598,7 +598,7 @@ export default function WorkOrderDetailPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-brand-graphite">
-                <thead className="bg-surface-white/60 text-xs uppercase text-brand-graphite border-b border-line">
+                <thead className="bg-surface-muted/60 text-xs uppercase tracking-wide text-brand-steel border-b border-line-soft">
                   <tr>
                     <th className="py-3 px-4">Tipo</th>
                     <th className="py-3 px-4">Descrição</th>
@@ -827,7 +827,7 @@ export default function WorkOrderDetailPage() {
                 <button
                   onClick={() => setEditOpen(true)}
                   disabled={actionLoading}
-                  className="w-full bg-neon-primary hover:bg-neon-deep text-brand-ink font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                  className="w-full bg-neon-primary hover:bg-neon-soft text-brand-ink font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50"
                 >
                   <FileText className="w-4 h-4" />
                   {order.status === 'COMPLETED' ? 'Reabrir e editar O.S.' : 'Editar peças e serviços'}

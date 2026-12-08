@@ -17,7 +17,7 @@ import {
 import { fetchApi } from '@/services/api';
 import { isPrivilegedUser, useAuth } from '@/services/auth';
 import { MechanicSelect, useMechanics, type MechanicOption } from '@/components/mechanic/MechanicSelect';
-import { errorMessage as errMsg } from '@/components/crud';
+import { PageHeader, errorMessage as errMsg } from '@/components/crud';
 import { CatalogPicker, QtyStepper, RemoveButton, brlCents as brl, toCents, useCatalog, type CatalogOption } from '@/components/work-orders/item-controls';
 import { Field, fieldCls } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -65,9 +65,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-surface-white border border-line/70 rounded-2xl p-4 sm:p-6 shadow-sm">
+    <section className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-4 sm:p-6 animate-fade-up">
       <header className="flex items-start gap-3 mb-4">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-graphite text-neon-primary text-sm font-bold">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-neon-primary text-sm font-extrabold elev-1">
           {step}
         </span>
         <div className="min-w-0">
@@ -229,13 +229,13 @@ export default function NewWorkOrderPage() {
           <ArrowLeft className="w-4 h-4" />
           Voltar para o Painel Geral
         </button>
-        <h1 className="page-title text-brand-ink flex items-center gap-2.5">
-          <Wrench className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
-          Nova Ordem de Serviço
-        </h1>
-        <p className="text-sm text-brand-graphite mt-1">
-          Identifique o carro, registre o relato e monte o orçamento. Cada serviço pode ficar com um mecânico diferente.
-        </p>
+        <div className="mt-2">
+          <PageHeader
+            icon={Wrench}
+            title="Nova Ordem de Serviço"
+            description="Identifique o carro, registre o relato e monte o orçamento. Cada serviço pode ficar com um mecânico diferente."
+          />
+        </div>
       </div>
 
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-5 lg:gap-6 lg:items-start">

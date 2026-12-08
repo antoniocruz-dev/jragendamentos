@@ -1,31 +1,398 @@
 @import "tailwindcss";
 
-/* Design System JR Garage Center: grafite carbono + verde da logo + prata + dourado.
-   Tipografia de oficina: Barlow (texto, legível em telas pequenas e números tabulares) e
+/* ==========================================================================
+   Design System JR Garage Center
+   Tipografia de oficina: Barlow (texto, legível em telas pequenas, números tabulares) e
    Barlow Condensed (títulos, no espírito das placas e letreiros automotivos). As variáveis
-   --font-barlow* vêm do next/font em layout.tsx; sem elas, cai na fonte do sistema. */
+   --font-barlow* vêm do next/font em layout.tsx; sem elas, cai na fonte do sistema.
+   ========================================================================== */
 @theme inline {
   --font-sans: var(--font-barlow), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
 }
 
-html {
+/* --------------------------------------------------------------------------
+   Tokens de cor (tema padrão "Verde", as cores da logo)
+   - ink / graphite / steel: texto principal, secundário e de apoio
+   - surface-*: fundos (white = cartões, offwhite = página, muted/strong = preenchimentos)
+   - line / line-soft: bordas e divisórias
+   - neon-*: cor de destaque do tema (ação principal). on-accent = texto sobre ela;
+     neon-deep = destaque usado como texto sobre fundo claro; neon-muted = fundo suave
+   - gold-*: filete dourado do escudo (alertas, selos, linhas decorativas)
+   - chrome-*: menu lateral, cabeçalhos e login (a "moldura" do sistema)
+   - scrim: véu escuro atrás de modais e gavetas; coal: preto fixo atrás da logo
+   Os temas (data-theme no <html>) só redefinem estas variáveis: todas as telas que usam
+   bg-surface-white, text-brand-ink etc. mudam juntas, sem tocar nos componentes.
+   -------------------------------------------------------------------------- */
+@theme {
+  --color-brand-ink: #0c100d;
+  --color-brand-graphite: #29302b;
+  --color-brand-steel: #616b65;
+  --color-surface-white: #ffffff;
+  --color-surface-offwhite: #f2f4f3;
+  --color-surface-muted: #e9edeb;
+  --color-surface-strong: #dce2df;
+  --color-line: #cdd5d0;
+  --color-line-soft: #e1e6e3;
+
+  --color-neon-primary: #3ee01f;
+  --color-neon-soft: #74f05b;
+  --color-neon-muted: #e6fae1;
+  --color-neon-deep: #15800a;
+  --color-on-accent: #0c100d;
+
+  --color-silver: #c5cbcf;
+  --color-silver-soft: #e4e8ea;
+  --color-gold: #c9a24a;
+  --color-gold-soft: #e3c474;
+  --color-gold-muted: #faf3e0;
+  --color-gold-deep: #7d5f17;
+
+  --color-chrome: #0a0d0b;
+  --color-chrome-2: #131a15;
+  --color-chrome-fg: #ffffff;
+  --color-chrome-muted: #b7c0bb;
+  --color-chrome-gold: #e3c474;
+  --color-scrim: #050806;
+  --color-coal: #0a0d0b;
+
+  --animate-fade-up: fade-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-neon-pulse: neon-pulse 1.6s ease-in-out infinite;
+  --animate-logo-in: logo-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-drawer-in: drawer-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-drawer-in-left: drawer-in-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-backdrop-in: backdrop-in 0.2s ease-out both;
+  --animate-pop-in: pop-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shield-breathe: shield-breathe 9s ease-in-out infinite;
+
+  @keyframes drawer-in-left {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes drawer-in {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes neon-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-neon-primary) 55%, transparent); }
+    50% { box-shadow: 0 0 0 6px transparent; }
+  }
+  @keyframes logo-in {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes shield-breathe {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: var(--shield-opacity); }
+    50% { transform: translate(-50%, -50%) scale(1.035); opacity: calc(var(--shield-opacity) * 1.25); }
+  }
+}
+
+:root {
   color-scheme: light;
+  /* Sombras e texturas acompanham o tema (claro = sombras suaves; escuro = mais profundas) */
+  --elev-color: 16 24 20;
+  --elev-strength: 1;
+  --chrome-grain: rgb(255 255 255 / 0.045);
+  --shield-opacity: 0.16;
+}
+
+/* ---- Temas --------------------------------------------------------------- */
+
+/* Clean: branco, preto e cinza; menu claro e destaque preto, sem distrações */
+:root[data-theme="clean"] {
+  --color-brand-ink: #111413;
+  --color-brand-graphite: #2f3532;
+  --color-brand-steel: #646b68;
+  --color-surface-white: #ffffff;
+  --color-surface-offwhite: #f7f7f6;
+  --color-surface-muted: #efefed;
+  --color-surface-strong: #e4e4e1;
+  --color-line: #d9d9d6;
+  --color-line-soft: #ebebe8;
+  --color-neon-primary: #151917;
+  --color-neon-soft: #2e3531;
+  --color-neon-muted: #ededeb;
+  --color-neon-deep: #151917;
+  --color-on-accent: #ffffff;
+  --color-chrome: #ffffff;
+  --color-chrome-2: #fafaf9;
+  --color-chrome-fg: #111413;
+  --color-chrome-muted: #5c6360;
+  --color-chrome-gold: #7d5f17;
+  --chrome-grain: transparent;
+  --shield-opacity: 0.1;
+}
+
+/* Dourado: o filete do escudo como destaque, sobre grafite quente e marfim */
+:root[data-theme="dourado"] {
+  --color-brand-ink: #17130a;
+  --color-brand-graphite: #3a3222;
+  --color-brand-steel: #6f6650;
+  --color-surface-offwhite: #f6f2e9;
+  --color-surface-muted: #eee8da;
+  --color-surface-strong: #e3dbc8;
+  --color-line: #d9cfb8;
+  --color-line-soft: #e9e2d2;
+  --color-neon-primary: #d6a93e;
+  --color-neon-soft: #e6c26a;
+  --color-neon-muted: #f8edd2;
+  --color-neon-deep: #7a5a12;
+  --color-chrome: #13100a;
+  --color-chrome-2: #221b0f;
+  --color-chrome-muted: #cbbf9f;
+}
+
+/* Cinza: grafite e aço escovado, sóbrio */
+:root[data-theme="cinza"] {
+  --color-brand-ink: #101418;
+  --color-brand-graphite: #2c343b;
+  --color-brand-steel: #5f6a74;
+  --color-surface-offwhite: #f1f3f5;
+  --color-surface-muted: #e7ebee;
+  --color-surface-strong: #d9dfe4;
+  --color-line: #cbd3da;
+  --color-line-soft: #e0e5e9;
+  --color-neon-primary: #9db2c3;
+  --color-neon-soft: #b9cad8;
+  --color-neon-muted: #e6edf3;
+  --color-neon-deep: #34495b;
+  --color-chrome: #171b1f;
+  --color-chrome-2: #22282e;
+  --color-chrome-muted: #b3bdc6;
+}
+
+/* Rosa: vinho profundo no menu e rosa vibrante no destaque */
+:root[data-theme="rosa"] {
+  --color-brand-ink: #1c0f15;
+  --color-brand-graphite: #40262f;
+  --color-brand-steel: #765a64;
+  --color-surface-offwhite: #fbf3f6;
+  --color-surface-muted: #f5e7ed;
+  --color-surface-strong: #ecd8e1;
+  --color-line: #e2c9d4;
+  --color-line-soft: #f0e0e7;
+  --color-neon-primary: #f26b9b;
+  --color-neon-soft: #f793b6;
+  --color-neon-muted: #fde5ee;
+  --color-neon-deep: #a51e55;
+  --color-chrome: #22101a;
+  --color-chrome-2: #341827;
+  --color-chrome-muted: #dcb9c8;
+}
+
+/* Marrom: couro e café, com destaque caramelo */
+:root[data-theme="marrom"] {
+  --color-brand-ink: #1b130d;
+  --color-brand-graphite: #3e2e22;
+  --color-brand-steel: #75645a;
+  --color-surface-offwhite: #f6f1eb;
+  --color-surface-muted: #eee5db;
+  --color-surface-strong: #e3d6c8;
+  --color-line: #d8c8b7;
+  --color-line-soft: #e9dfd4;
+  --color-neon-primary: #d99250;
+  --color-neon-soft: #e6ad78;
+  --color-neon-muted: #f8e9da;
+  --color-neon-deep: #87470f;
+  --color-chrome: #1c130d;
+  --color-chrome-2: #2c1e14;
+  --color-chrome-muted: #cdb9a6;
+}
+
+/* Dark: carbono em tudo, verde da logo como destaque. As cores de status (vermelho, verde...)
+   têm a escala invertida: fundos claros viram tons profundos e textos escuros viram claros. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --elev-color: 0 0 0;
+  --elev-strength: 2.4;
+  --shield-opacity: 0.2;
+  --color-brand-ink: #edf2ef;
+  --color-brand-graphite: #c4cdc8;
+  --color-brand-steel: #8d9893;
+  --color-surface-white: #141a17;
+  --color-surface-offwhite: #0c100e;
+  --color-surface-muted: #1b2320;
+  --color-surface-strong: #252f2a;
+  --color-line: #2f3a34;
+  --color-line-soft: #212a26;
+  --color-neon-primary: #3ee01f;
+  --color-neon-soft: #6cee53;
+  --color-neon-muted: #122a16;
+  --color-neon-deep: #6ff057;
+  --color-on-accent: #07110a;
+  --color-gold-muted: #2a2313;
+  --color-gold-deep: #e3c474;
+  --color-chrome: #070908;
+  --color-chrome-2: #0f1411;
+  --color-scrim: #000000;
+  /* Paleta de status invertida (gerada a partir de tailwindcss/theme.css) */
+  --color-red-50: oklch(25.8% 0.092 26.042);
+  --color-red-100: oklch(39.6% 0.141 25.723);
+  --color-red-200: oklch(44.4% 0.177 26.899);
+  --color-red-300: oklch(50.5% 0.213 27.518);
+  --color-red-600: oklch(70.4% 0.191 22.216);
+  --color-red-700: oklch(80.8% 0.114 19.571);
+  --color-red-800: oklch(88.5% 0.062 18.334);
+  --color-red-900: oklch(93.6% 0.032 17.717);
+  --color-rose-50: oklch(27.1% 0.105 12.094);
+  --color-rose-100: oklch(41% 0.159 10.272);
+  --color-rose-200: oklch(45.5% 0.188 13.697);
+  --color-rose-300: oklch(51.4% 0.222 16.935);
+  --color-rose-600: oklch(71.2% 0.194 13.428);
+  --color-rose-700: oklch(81% 0.117 11.638);
+  --color-rose-800: oklch(89.2% 0.058 10.001);
+  --color-rose-900: oklch(94.1% 0.03 12.58);
+  --color-emerald-50: oklch(26.2% 0.051 172.552);
+  --color-emerald-100: oklch(37.8% 0.077 168.94);
+  --color-emerald-200: oklch(43.2% 0.095 166.913);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-600: oklch(76.5% 0.177 163.223);
+  --color-emerald-700: oklch(84.5% 0.143 164.978);
+  --color-emerald-800: oklch(90.5% 0.093 164.15);
+  --color-emerald-900: oklch(95% 0.052 163.051);
+  --color-sky-50: oklch(29.3% 0.066 243.157);
+  --color-sky-100: oklch(39.1% 0.09 240.876);
+  --color-sky-200: oklch(44.3% 0.11 240.79);
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-sky-600: oklch(74.6% 0.16 232.661);
+  --color-sky-700: oklch(82.8% 0.111 230.318);
+  --color-sky-800: oklch(90.1% 0.058 230.902);
+  --color-sky-900: oklch(95.1% 0.026 236.824);
+  --color-orange-50: oklch(26.6% 0.079 36.259);
+  --color-orange-100: oklch(40.8% 0.123 38.172);
+  --color-orange-200: oklch(47% 0.157 37.304);
+  --color-orange-300: oklch(55.3% 0.195 38.402);
+  --color-orange-600: oklch(75% 0.183 55.934);
+  --color-orange-700: oklch(83.7% 0.128 66.29);
+  --color-orange-800: oklch(90.1% 0.076 70.697);
+  --color-orange-900: oklch(95.4% 0.038 75.164);
+  --color-purple-50: oklch(29.1% 0.149 302.717);
+  --color-purple-100: oklch(38.1% 0.176 304.987);
+  --color-purple-200: oklch(43.8% 0.218 303.724);
+  --color-purple-300: oklch(49.6% 0.265 301.924);
+  --color-purple-600: oklch(71.4% 0.203 305.504);
+  --color-purple-700: oklch(82.7% 0.119 306.383);
+  --color-purple-800: oklch(90.2% 0.063 306.703);
+  --color-purple-900: oklch(94.6% 0.033 307.174);
+  --color-cyan-50: oklch(30.2% 0.056 229.695);
+  --color-cyan-100: oklch(39.8% 0.07 227.392);
+  --color-cyan-200: oklch(45% 0.085 224.283);
+  --color-cyan-300: oklch(52% 0.105 223.128);
+  --color-cyan-600: oklch(78.9% 0.154 211.53);
+  --color-cyan-700: oklch(86.5% 0.127 207.078);
+  --color-cyan-800: oklch(91.7% 0.08 205.041);
+  --color-cyan-900: oklch(95.6% 0.045 203.388);
+  --color-indigo-50: oklch(25.7% 0.09 281.288);
+  --color-indigo-100: oklch(35.9% 0.144 278.697);
+  --color-indigo-200: oklch(39.8% 0.195 277.366);
+  --color-indigo-300: oklch(45.7% 0.24 277.023);
+  --color-indigo-600: oklch(67.3% 0.182 276.935);
+  --color-indigo-700: oklch(78.5% 0.115 274.713);
+  --color-indigo-800: oklch(87% 0.065 274.039);
+  --color-indigo-900: oklch(93% 0.034 272.788);
+  --color-teal-50: oklch(27.7% 0.046 192.524);
+  --color-teal-100: oklch(38.6% 0.063 188.416);
+  --color-teal-200: oklch(43.7% 0.078 188.216);
+  --color-teal-300: oklch(51.1% 0.096 186.391);
+  --color-teal-600: oklch(77.7% 0.152 181.912);
+  --color-teal-700: oklch(85.5% 0.138 181.071);
+  --color-teal-800: oklch(91% 0.096 180.426);
+  --color-teal-900: oklch(95.3% 0.051 180.801);
+  --color-amber-50: oklch(27.9% 0.077 45.635);
+  --color-amber-100: oklch(41.4% 0.112 45.904);
+  --color-amber-200: oklch(47.3% 0.137 46.201);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-600: oklch(82.8% 0.189 84.429);
+  --color-amber-700: oklch(87.9% 0.169 91.605);
+  --color-amber-800: oklch(92.4% 0.12 95.746);
+  --color-amber-900: oklch(96.2% 0.059 95.617);
+  --color-green-50: oklch(26.6% 0.065 152.934);
+  --color-green-100: oklch(39.3% 0.095 152.535);
+  --color-green-200: oklch(44.8% 0.119 151.328);
+  --color-green-300: oklch(52.7% 0.154 150.069);
+  --color-green-600: oklch(79.2% 0.209 151.711);
+  --color-green-700: oklch(87.1% 0.15 154.449);
+  --color-green-800: oklch(92.5% 0.084 155.995);
+  --color-green-900: oklch(96.2% 0.044 156.743);
+  --color-yellow-50: oklch(28.6% 0.066 53.813);
+  --color-yellow-100: oklch(42.1% 0.095 57.708);
+  --color-yellow-200: oklch(47.6% 0.114 61.907);
+  --color-yellow-300: oklch(55.4% 0.135 66.442);
+  --color-yellow-600: oklch(85.2% 0.199 91.936);
+  --color-yellow-700: oklch(90.5% 0.182 98.111);
+  --color-yellow-800: oklch(94.5% 0.129 101.54);
+  --color-yellow-900: oklch(97.3% 0.071 103.193);
+  --color-blue-50: oklch(28.2% 0.091 267.935);
+  --color-blue-100: oklch(37.9% 0.146 265.522);
+  --color-blue-200: oklch(42.4% 0.199 265.638);
+  --color-blue-300: oklch(48.8% 0.243 264.376);
+  --color-blue-600: oklch(70.7% 0.165 254.624);
+  --color-blue-700: oklch(80.9% 0.105 251.813);
+  --color-blue-800: oklch(88.2% 0.059 254.128);
+  --color-blue-900: oklch(93.2% 0.032 255.585);
+  --color-pink-50: oklch(28.4% 0.109 3.907);
+  --color-pink-100: oklch(40.8% 0.153 2.432);
+  --color-pink-200: oklch(45.9% 0.187 3.815);
+  --color-pink-300: oklch(52.5% 0.223 3.958);
+  --color-pink-600: oklch(71.8% 0.202 349.761);
+  --color-pink-700: oklch(82.3% 0.12 346.018);
+  --color-pink-800: oklch(89.9% 0.061 343.231);
+  --color-pink-900: oklch(94.8% 0.028 342.258);
+}
+
+/* Fundos que usam a cor do texto (chips e avatares escuros) ficam claros no tema Dark:
+   o texto sobre eles passa a ser escuro para manter o contraste. */
+:root[data-theme="dark"] :is(.bg-brand-ink, .bg-brand-graphite, .hover\:bg-brand-graphite:hover) {
+  color: var(--color-surface-white);
+}
+
+/* Qualquer fundo na cor de destaque recebe o texto certo para ela (preto no verde, branco no Clean) */
+:is(.bg-neon-primary, .hover\:bg-neon-soft:hover) {
+  color: var(--color-on-accent);
+}
+
+/* ---- Base ---------------------------------------------------------------- */
+
+html {
   -webkit-text-size-adjust: 100%;
+  /* Âncoras e campos focados não ficam escondidos sob cabeçalhos fixos */
+  scroll-padding-top: calc(4rem + env(safe-area-inset-top));
 }
 
 body {
-  background: #f3f5f4;
-  color: #0c100d;
+  background: var(--color-surface-offwhite);
+  color: var(--color-brand-ink);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
 }
 
-/* Espaço para a barra de navegação inferior (celular/tablet) não cobrir o conteúdo */
+/* Troca de tema suave: cores fazem fade em vez de "piscar" (só quando o usuário escolhe) */
+:root.theme-switching,
+:root.theme-switching * {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.25s ease,
+    fill 0.35s ease !important;
+}
+
+/* Celular/tablet: espaço para o botão do menu (canto inferior direito) não cobrir o fim da página */
 body:has([data-bottom-nav]) {
   padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
 }
-/* Celular/tablet: espaço para o botão do menu (canto inferior direito) não cobrir o fim da página */
 body:has([data-menu-fab]) {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
@@ -44,10 +411,31 @@ body:has([data-menu-fab]) {
   }
 }
 
-/* Âncoras e campos focados não ficam escondidos sob cabeçalhos fixos */
-html {
-  scroll-padding-top: calc(4rem + env(safe-area-inset-top));
+/* Equipe no celular não tem barra superior (o menu é o botão flutuante): o aviso de conexão cola no topo */
+body:has([data-menu-fab]) [data-connection-banner] {
+  top: env(safe-area-inset-top);
 }
+
+/* Páginas das áreas Cliente/Mecânico: o fundo acompanha (inclusive sob a barra inferior) */
+body:has([data-area]) {
+  background: var(--color-surface-offwhite);
+  color: var(--color-brand-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---- Tipografia ------------------------------------------------------------ */
 
 /* Números alinhados (valores, códigos de O.S, contagens) */
 .tabular {
@@ -63,6 +451,15 @@ html {
   line-height: 1.05;
   text-transform: uppercase;
   font-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.25rem);
+}
+
+/* Título no estilo da marca: itálico forte, caixa alta */
+.font-display {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 
 /* Rótulo de seção (sobre fundos escuros e claros) */
@@ -82,6 +479,44 @@ html {
   }
 }
 
+/* ---- Superfícies e elevação -------------------------------------------------- */
+
+/* Elevação em camadas (sombra curta + difusa): cartões parecem apoiados, não "colados".
+   @utility permite usar com variantes (hover:elev-2). */
+@utility elev-1 {
+  box-shadow:
+    0 1px 2px rgb(var(--elev-color) / calc(0.04 * var(--elev-strength))),
+    0 2px 10px -4px rgb(var(--elev-color) / calc(0.07 * var(--elev-strength)));
+}
+@utility elev-2 {
+  box-shadow:
+    0 1px 2px rgb(var(--elev-color) / calc(0.05 * var(--elev-strength))),
+    0 12px 32px -12px rgb(var(--elev-color) / calc(0.18 * var(--elev-strength)));
+}
+@utility elev-3 {
+  box-shadow:
+    0 2px 6px rgb(var(--elev-color) / calc(0.08 * var(--elev-strength))),
+    0 28px 60px -18px rgb(var(--elev-color) / calc(0.35 * var(--elev-strength)));
+}
+
+/* Vidro fosco (login e barras flutuantes) */
+.glass {
+  background: color-mix(in oklab, var(--color-surface-white) 86%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+}
+
+/* Filete da marca (destaque + dourado), usado em cabeçalhos, modais e no título das telas */
+.brand-rule {
+  background: linear-gradient(
+    90deg,
+    var(--color-neon-primary) 0%,
+    var(--color-neon-primary) 55%,
+    var(--color-gold) 55%,
+    var(--color-gold-soft) 100%
+  );
+}
+
 /* Rolagem horizontal discreta (abas e tabelas) */
 .scroll-x {
   overflow-x: auto;
@@ -97,162 +532,66 @@ html {
   }
 }
 
-/* ==========================================================================
-   Design System JR Garage Center (cores da logo)
-   - ink / graphite: fibra de carbono do fundo da logo (cabeçalhos, texto, botões secundários)
-   - neon: verde do contorno do carro e do "JR" (ação principal)
-   - silver: cromado das letras (detalhes e bordas em fundo escuro)
-   - gold: filete dourado do escudo (destaques, selos, linhas decorativas)
-   Contraste: fundo neon-primary usa texto ink; verde sobre branco usa neon-deep;
-   dourado em texto usa gold-deep. Mobile first (360px–430px), sm:/md:/lg: ampliam.
-   ========================================================================== */
-@theme {
-  --color-brand-ink: #0c100d;
-  --color-brand-graphite: #29302b;
-  --color-brand-steel: #66706a;
-  --color-surface-white: #ffffff;
-  --color-surface-offwhite: #f3f5f4;
-  --color-neon-primary: #3ee01f;
-  --color-neon-soft: #7cf264;
-  --color-neon-muted: #e7fbe3;
-  --color-neon-deep: #17870a;
-
-  --color-silver: #c5cbcf;
-  --color-silver-soft: #e4e8ea;
-  --color-gold: #c9a24a;
-  --color-gold-soft: #e3c474;
-  --color-gold-muted: #faf3e0;
-  --color-gold-deep: #7d5f17;
-
-  /* Neutros frios das telas internas (fundos, bordas e divisórias) */
-  --color-surface-muted: #eaeeec;
-  --color-surface-strong: #dde3e0;
-  --color-line: #cfd6d2;
-  --color-line-soft: #e2e7e4;
-
-  --animate-fade-up: fade-up 0.35s ease-out both;
-  --animate-neon-pulse: neon-pulse 1.6s ease-in-out infinite;
-  --animate-logo-in: logo-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-drawer-in: drawer-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-backdrop-in: backdrop-in 0.2s ease-out both;
-  --animate-drawer-in-left: drawer-in-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-
-  @keyframes drawer-in-left {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes drawer-in {
-    from {
-      transform: translateX(100%);
-    }
-    to {
-      transform: translateX(0);
-    }
-  }
-  @keyframes backdrop-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes fade-up {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  @keyframes neon-pulse {
-    0%,
-    100% {
-      box-shadow: 0 0 0 0 rgba(62, 224, 31, 0.55);
-    }
-    50% {
-      box-shadow: 0 0 0 6px rgba(62, 224, 31, 0);
-    }
-  }
-  @keyframes logo-in {
-    from {
-      opacity: 0;
-      transform: translateY(14px) scale(0.96);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
+/* Barras de rolagem finas e na cor do tema (desktop) */
+* {
+  scrollbar-color: color-mix(in oklab, var(--color-brand-steel) 45%, transparent) transparent;
 }
 
-/* Páginas com o tema claro: o fundo da página acompanha (inclusive sob a barra inferior) */
-body:has([data-area]) {
-  background: var(--color-surface-offwhite);
-  color: var(--color-brand-ink);
-}
-[data-area] {
-  color-scheme: light;
-}
+/* ---- Moldura (menu, cabeçalhos, login) ------------------------------------ */
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* ---- Componentes de marca ---------------------------------------------- */
-
-/* Fibra de carbono (padrão do fundo da logo) */
+/* Fibra de carbono (padrão do fundo da logo), na cor de moldura do tema */
 .bg-carbon {
-  background-color: #0a0d0b;
+  background-color: var(--color-chrome);
   background-image:
-    linear-gradient(45deg, rgba(255, 255, 255, 0.045) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.045) 75%),
-    linear-gradient(45deg, rgba(255, 255, 255, 0.045) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.045) 75%);
-  background-size: 8px 8px;
-  background-position: 0 0, 4px 4px;
+    linear-gradient(45deg, var(--chrome-grain) 25%, transparent 25%, transparent 75%, var(--chrome-grain) 75%),
+    linear-gradient(45deg, var(--chrome-grain) 25%, transparent 25%, transparent 75%, var(--chrome-grain) 75%),
+    linear-gradient(180deg, var(--color-chrome) 0%, var(--color-chrome-2) 100%);
+  background-size: 8px 8px, 8px 8px, 100% 100%;
+  background-position: 0 0, 4px 4px, 0 0;
 }
 
-/* Cabeçalho escuro com o filete verde + dourado da logo */
+/* Cabeçalho na cor da moldura com o filete destaque + dourado da logo */
 .brand-header {
-  background-color: #0a0d0b;
+  background-color: var(--color-chrome);
+  color: var(--color-chrome-fg);
   border-bottom: 3px solid transparent;
-  border-image: linear-gradient(90deg, #3ee01f 0%, #3ee01f 55%, #c9a24a 55%, #e3c474 100%) 1;
+  border-image: linear-gradient(90deg, var(--color-neon-primary) 0%, var(--color-neon-primary) 55%, var(--color-gold) 55%, var(--color-gold-soft) 100%) 1;
 }
 
-/* Título no estilo da marca: itálico forte, caixa alta */
-.font-display {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-}
-
-/* Login: brilho verde + toque dourado sobre a fibra de carbono */
+/* Login: brilho do destaque + toque dourado sobre a moldura */
 .login-bg {
-  background-color: #070a08;
+  background-color: var(--color-chrome);
   background-image:
-    radial-gradient(60% 45% at 50% 0%, rgba(62, 224, 31, 0.22), transparent 70%),
-    radial-gradient(50% 40% at 100% 100%, rgba(201, 162, 74, 0.16), transparent 70%),
-    linear-gradient(45deg, rgba(255, 255, 255, 0.035) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.035) 75%),
-    linear-gradient(45deg, rgba(255, 255, 255, 0.035) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.035) 75%);
-  background-size: auto, auto, 10px 10px, 10px 10px;
-  background-position: 0 0, 0 0, 0 0, 5px 5px;
+    radial-gradient(70% 55% at 50% 0%, color-mix(in oklab, var(--color-neon-primary) 24%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 100% 100%, color-mix(in oklab, var(--color-gold) 20%, transparent), transparent 70%),
+    radial-gradient(45% 40% at 0% 85%, color-mix(in oklab, var(--color-neon-primary) 10%, transparent), transparent 70%),
+    linear-gradient(45deg, var(--chrome-grain) 25%, transparent 25%, transparent 75%, var(--chrome-grain) 75%),
+    linear-gradient(45deg, var(--chrome-grain) 25%, transparent 25%, transparent 75%, var(--chrome-grain) 75%);
+  background-size: auto, auto, auto, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 0 0, 0 0, 5px 5px;
+}
+
+/* Escudo da JR ao fundo do login: grande, centralizado, "respirando" devagar */
+.login-shield {
+  /* fixo: fica no centro da janela mesmo quando o formulário é mais alto que a tela */
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(118vw, 1100px);
+  height: auto;
+  aspect-ratio: 880 / 758;
+  transform: translate(-50%, -50%);
+  opacity: var(--shield-opacity);
+  filter: saturate(1.1) drop-shadow(0 0 60px color-mix(in oklab, var(--color-neon-primary) 35%, transparent));
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  pointer-events: none;
+  user-select: none;
+}
+@media (min-width: 1024px) {
+  .login-shield {
+    width: min(78vw, 1150px);
+  }
 }
 
 /* A logo tem fundo preto: a máscara dissolve as bordas no fundo da página */
@@ -266,12 +605,12 @@ body:has([data-area]) {
 /* Campo obrigatório: asterisco automático no rótulo (<label> que contém um campo :required) */
 label:has(:required) > .field-label::after {
   content: " *";
-  color: #b91c1c;
+  color: var(--color-red-700);
   font-weight: 700;
 }
 
-/* Foco visível e consistente com a marca em links e botões (teclado) */
-:where(a, button, [role="tab"], summary):focus-visible {
+/* Foco visível e consistente com o tema em links e botões (teclado) */
+:where(a, button, [role="tab"], [role="radio"], summary):focus-visible {
   outline: 2px solid var(--color-neon-deep);
   outline-offset: 2px;
 }
@@ -284,13 +623,7 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* Campos de data/hora no tema claro; números sem as setas que mudam o valor sem querer */
-input[type="date"],
-input[type="time"],
-input[type="datetime-local"],
-input[type="month"] {
-  color-scheme: light;
-}
+/* Números sem as setas que mudam o valor sem querer */
 input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
@@ -301,8 +634,28 @@ input[type="number"]::-webkit-outer-spin-button {
   margin: 0;
 }
 
-/* Seleção de texto na cor da marca */
+/* Checkbox e radio na cor do tema */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-neon-deep);
+}
+
+/* Tabelas: cabeçalho discreto e linha destacada ao passar o mouse, em todas as telas */
+table thead th {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+@media (hover: hover) {
+  table tbody tr {
+    transition: background-color 0.15s;
+  }
+  table tbody tr:hover {
+    background-color: color-mix(in oklab, var(--color-neon-primary) 6%, transparent);
+  }
+}
+
+/* Seleção de texto na cor do tema */
 ::selection {
-  background: rgba(62, 224, 31, 0.35);
-  color: #0c100d;
+  background: color-mix(in oklab, var(--color-neon-primary) 35%, transparent);
+  color: var(--color-brand-ink);
 }

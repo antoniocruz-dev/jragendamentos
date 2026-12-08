@@ -314,7 +314,7 @@ export default function WorkOrdersGeneralPage() {
             }}
           />
         ) : orders.length === 0 ? (
-          <div className="p-12 text-center text-brand-graphite bg-surface-white border border-line-soft rounded-2xl">
+          <div className="p-12 text-center text-brand-graphite bg-surface-white border border-line-soft rounded-2xl elev-1">
             <ClipboardList className="w-12 h-12 text-brand-steel mx-auto mb-3" />
             <p className="text-base font-semibold text-brand-graphite">Nenhuma Ordem de Serviço encontrada</p>
             <p className="text-xs text-brand-steel mt-1">Ajuste os filtros ou crie uma nova OS.</p>
@@ -324,7 +324,7 @@ export default function WorkOrdersGeneralPage() {
             {/* Celular: cards */}
             <ul className="md:hidden space-y-3">
               {orders.map((wo) => (
-                <li key={wo.id} className="bg-surface-white border border-line-soft rounded-2xl p-4 space-y-3">
+                <li key={wo.id} className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-4 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -353,10 +353,10 @@ export default function WorkOrdersGeneralPage() {
             </ul>
 
             {/* Tablet/desktop: tabela */}
-            <div className="hidden md:block bg-surface-white border border-line-soft rounded-2xl overflow-hidden">
+            <div className="hidden md:block bg-surface-white border border-line-soft rounded-2xl elev-1 overflow-hidden">
               <div className="scroll-x">
                 <table className="w-full text-left text-sm text-brand-graphite">
-                  <thead className="bg-surface-offwhite/80 text-xs uppercase font-bold text-brand-graphite border-b border-line-soft">
+                  <thead className="bg-surface-muted/60 text-xs uppercase tracking-wide font-bold text-brand-steel border-b border-line-soft">
                     <tr>
                       <th className="py-3.5 px-4">OS #</th>
                       <th className="py-3.5 px-4">Veículo / Placa</th>

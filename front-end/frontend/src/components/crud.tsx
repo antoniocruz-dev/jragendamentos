@@ -6,7 +6,7 @@ import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Search, X } from 'luci
 /** Peças de interface reutilizadas pelas telas de cadastro (modal, campos, botões). */
 
 export const inputCls =
-  'w-full min-h-11 bg-surface-white border border-line rounded-xl px-3 py-2 text-base sm:text-sm text-brand-ink placeholder:text-brand-steel/70 transition-colors hover:border-brand-steel/60 focus:outline-none focus:border-neon-deep focus:ring-2 focus:ring-neon-primary/50 disabled:opacity-60 disabled:bg-surface-muted disabled:cursor-not-allowed user-invalid:border-red-600 aria-[invalid=true]:border-red-600';
+  'w-full min-h-11 bg-surface-white border border-line rounded-xl px-3 py-2 text-base sm:text-sm text-brand-ink placeholder:text-brand-steel/70 transition-colors hover:border-brand-steel/60 focus:outline-none focus:border-neon-deep focus:ring-4 focus:ring-neon-primary/20 disabled:opacity-60 disabled:bg-surface-muted disabled:cursor-not-allowed user-invalid:border-red-600 aria-[invalid=true]:border-red-600';
 
 export function errorMessage(err: unknown) {
   return err instanceof Error ? err.message : 'Erro inesperado. Tente novamente.';
@@ -61,7 +61,7 @@ export function Modal({
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[80] bg-brand-ink/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div className="fixed inset-0 z-[80] bg-scrim/55 backdrop-blur-sm animate-backdrop-in flex items-end sm:items-center justify-center sm:p-4">
       <div
         ref={panel}
         role="dialog"
@@ -71,9 +71,9 @@ export function Modal({
         onInput={() => {
           dirty.current = true;
         }}
-        className={`w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'} max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain bg-surface-white border border-line rounded-t-2xl sm:rounded-2xl shadow-2xl pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none animate-fade-up`}
+        className={`w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'} max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain bg-surface-white border border-line-soft rounded-t-3xl sm:rounded-3xl elev-3 pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none animate-pop-in`}
       >
-        <div className="sticky top-0 z-10 bg-surface-white flex items-center justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b-[3px] border-transparent [border-image:linear-gradient(90deg,#3ee01f_55%,#c9a24a_55%)_1]">
+        <div className="sticky top-0 z-10 bg-surface-white/90 backdrop-blur-md flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b-[3px] border-transparent [border-image:linear-gradient(90deg,var(--color-neon-primary)_55%,var(--color-gold)_55%)_1]">
           <h2 id={titleId} className="text-base sm:text-lg font-extrabold text-brand-ink truncate">
             {title}
           </h2>
@@ -86,7 +86,7 @@ export function Modal({
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-4 sm:p-5">{children}</div>
+        <div className="p-4 sm:p-6">{children}</div>
       </div>
     </div>
   );
@@ -134,7 +134,7 @@ export function ModalActions({ onCancel, saving, label = 'Salvar' }: { onCancel:
         type="button"
         onClick={onCancel}
         disabled={saving}
-        className="min-h-11 px-4 text-sm font-semibold rounded-xl border border-line text-brand-graphite hover:bg-surface-muted hover:text-brand-ink disabled:opacity-50"
+        className="min-h-11 px-4 text-sm font-semibold rounded-xl border border-line bg-surface-white text-brand-ink hover:bg-surface-muted disabled:opacity-50"
       >
         Cancelar
       </button>
@@ -142,7 +142,7 @@ export function ModalActions({ onCancel, saving, label = 'Salvar' }: { onCancel:
         type="submit"
         disabled={saving}
         aria-busy={saving || undefined}
-        className="min-h-11 px-5 inline-flex items-center justify-center gap-2 text-sm font-bold rounded-xl bg-neon-primary hover:bg-neon-soft text-brand-ink transition-colors disabled:opacity-60"
+        className="min-h-11 px-5 inline-flex items-center justify-center gap-2 text-sm font-bold rounded-xl bg-neon-primary hover:bg-neon-soft elev-1 transition-colors disabled:opacity-60"
       >
         {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
         {saving ? 'Salvando...' : label}
@@ -212,13 +212,16 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 relative pb-4 sm:pb-6 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:bg-[linear-gradient(90deg,#3ee01f_0,#3ee01f_22%,#c9a24a_22%,#c9a24a_30%,#e2e7e4_30%)]">
-      <div className="min-w-0">
-        <h1 className="page-title text-brand-ink flex items-center gap-2.5">
-          <Icon className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
-          <span className="min-w-0">{title}</span>
-        </h1>
-        {description && <p className="text-xs sm:text-sm text-brand-graphite mt-1">{description}</p>}
+    <header className="relative flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 sm:pb-6 animate-fade-up after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:bg-[linear-gradient(90deg,var(--color-neon-primary)_0,var(--color-neon-primary)_18%,var(--color-gold)_18%,var(--color-gold-soft)_26%,var(--color-line-soft)_26%)]">
+      <div className="flex items-start gap-3 sm:gap-4 min-w-0">
+        {/* Ícone do módulo em "selo": identifica a tela de relance */}
+        <span aria-hidden className="grid place-items-center w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-2xl bg-neon-muted text-neon-deep ring-1 ring-neon-deep/15 elev-1">
+          <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
+        </span>
+        <div className="min-w-0 pt-0.5">
+          <h1 className="page-title text-brand-ink">{title}</h1>
+          {description && <p className="text-sm text-brand-steel mt-1.5 max-w-2xl">{description}</p>}
+        </div>
       </div>
       {actions && <div className="flex flex-wrap gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">{actions}</div>}
     </header>
@@ -227,7 +230,7 @@ export function PageHeader({
 
 /** Botão primário padrão (também usado como Link via className). */
 export const primaryBtnCls =
-  'inline-flex items-center justify-center gap-2 min-h-11 bg-neon-primary hover:bg-neon-soft text-brand-ink font-bold px-4 py-2.5 rounded-xl text-sm shadow-md shadow-neon-primary/25 transition-colors disabled:opacity-60';
+  'inline-flex items-center justify-center gap-2 min-h-11 bg-neon-primary hover:bg-neon-soft font-bold px-4 py-2.5 rounded-xl text-sm elev-1 hover:elev-2 transition-[background-color,box-shadow] disabled:opacity-60';
 
 /** Atrasa o valor (ex.: busca digitada) para não disparar uma consulta por tecla. */
 export function useDebouncedValue<T>(value: T, delay = 350) {
@@ -306,7 +309,7 @@ export function Pagination({
             <ChevronLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Anterior</span>
           </button>
-          <span className="tabular-nums">
+          <span className="tabular-nums min-w-14 text-center rounded-full bg-surface-muted px-2.5 py-1 font-semibold text-brand-ink">
             {page}/{pages}
           </span>
           <button type="button" className={btn} disabled={page >= pages || loading} onClick={() => onPage(page + 1)} aria-label="Próxima página">

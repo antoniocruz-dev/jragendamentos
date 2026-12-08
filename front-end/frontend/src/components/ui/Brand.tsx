@@ -12,16 +12,16 @@ export function BrandMark({ className, size = 40 }: { className?: string; size?:
       unoptimized
       width={size}
       height={size}
-      className={cn('rounded-xl shrink-0 ring-1 ring-gold/60 bg-brand-ink', className)}
+      className={cn('rounded-xl shrink-0 ring-1 ring-gold/60 bg-coal', className)}
     />
   );
 }
 
-/** Marca em texto: "JR" em prata e "Garage Center" no verde da logo. */
+/** Marca em texto: "JR" na cor da moldura e "Garage Center" na cor de destaque do tema. */
 export function BrandName({ className }: { className?: string }) {
   return (
     <span className={cn('font-display tracking-tight truncate', className)}>
-      <span className="text-silver-soft">JR </span>
+      <span className="text-chrome-fg/90">JR </span>
       <span className="text-neon-primary">Garage Center</span>
     </span>
   );

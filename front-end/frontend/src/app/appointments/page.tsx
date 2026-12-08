@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { fetchApi } from '@/services/api';
+import { PageHeader, primaryBtnCls } from '@/components/crud';
 import { ErrorState, ListSkeleton } from '@/components/feedback';
 import { useAuth } from '@/services/auth';
 import { canManageRecords } from '@/services/permissions';
@@ -274,29 +275,20 @@ function AppointmentsAgenda({
   return (
     <div className="min-h-full bg-surface-offwhite text-brand-ink px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
       <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
-        {/* Cabeçalho */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 border-b border-line-soft pb-4 sm:pb-6">
-          <div>
-            <h1 className="page-title text-brand-ink flex items-center gap-2.5">
-              <Calendar className="w-6 h-6 sm:w-7 sm:h-7 text-neon-deep shrink-0" />
-              Agendamentos
-            </h1>
-            <p className="text-xs sm:text-sm text-brand-graphite mt-1">
-              Reserve horários, confirme presença pelo WhatsApp e acompanhe a agenda da semana.
-            </p>
-          </div>
-
-          <button
-            onClick={openCreate}
-            className="inline-flex items-center justify-center gap-2 bg-neon-primary hover:bg-neon-deep text-brand-ink font-bold px-4 py-2.5 rounded-xl transition-all shadow-md shadow-neon-primary/20 text-sm"
-          >
-            <PlusCircle className="w-5 h-5" />
-            Novo Agendamento
-          </button>
-        </div>
+        <PageHeader
+          icon={Calendar}
+          title="Agendamentos"
+          description="Reserve horários, confirme presença pelo WhatsApp e acompanhe a agenda da semana."
+          actions={
+            <button onClick={openCreate} className={primaryBtnCls}>
+              <PlusCircle className="w-5 h-5" />
+              Novo Agendamento
+            </button>
+          }
+        />
 
         {/* Navegação da semana + filtros */}
-        <div className="bg-surface-white border border-line-soft rounded-2xl p-3 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+        <div className="bg-surface-white border border-line-soft rounded-2xl elev-1 p-3 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-2">
             <button
               onClick={() => goToWeek(addDays(weekStart, -7))}
@@ -597,7 +589,7 @@ function AppointmentModal({
     'w-full bg-surface-offwhite border border-line/80 rounded-xl px-3 py-2.5 text-sm text-brand-ink placeholder-brand-steel focus:outline-none focus:border-neon-deep disabled:opacity-60';
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div className="fixed inset-0 z-[80] bg-scrim/55 backdrop-blur-sm animate-backdrop-in flex items-end sm:items-center justify-center sm:p-4">
       <form
         onSubmit={handleSubmit}
         className="w-full sm:max-w-lg max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain bg-surface-white border border-line-soft rounded-t-2xl sm:rounded-2xl shadow-2xl pb-[env(safe-area-inset-bottom)] sm:pb-0"
@@ -712,7 +704,7 @@ function AppointmentModal({
           <button
             type="submit"
             disabled={saving}
-            className="px-5 py-2.5 rounded-xl bg-neon-primary hover:bg-neon-deep text-brand-ink text-sm font-bold disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl bg-neon-primary hover:bg-neon-soft text-brand-ink text-sm font-bold disabled:opacity-50"
           >
             {saving ? 'Salvando...' : editing ? 'Salvar novo horário' : 'Agendar'}
           </button>

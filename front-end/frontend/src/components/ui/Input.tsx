@@ -5,7 +5,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 export const fieldCls =
-  'w-full min-h-12 bg-surface-white border border-line rounded-xl px-3.5 text-base sm:text-sm text-brand-ink placeholder:text-brand-steel/70 transition-colors hover:border-brand-steel/60 focus:outline-none focus:border-neon-deep focus:ring-2 focus:ring-neon-primary/50 disabled:opacity-60 disabled:bg-surface-muted disabled:cursor-not-allowed aria-[invalid=true]:border-red-600 aria-[invalid=true]:focus:ring-red-200';
+  'w-full min-h-12 bg-surface-white border border-line rounded-xl px-3.5 text-base sm:text-sm text-brand-ink placeholder:text-brand-steel/70 transition-colors hover:border-brand-steel/60 focus:outline-none focus:border-neon-deep focus:ring-4 focus:ring-neon-primary/20 disabled:opacity-60 disabled:bg-surface-muted disabled:cursor-not-allowed aria-[invalid=true]:border-red-600 aria-[invalid=true]:focus:ring-red-200';
 
 /** Campo com rótulo, ajuda e erro ligados por aria (o erro é anunciado por leitor de tela). */
 export function Field({

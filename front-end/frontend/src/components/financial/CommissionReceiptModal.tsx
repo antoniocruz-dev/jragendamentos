@@ -189,7 +189,7 @@ export function CommissionReceiptModal({
 
         <section className="border border-line-soft rounded-xl overflow-x-auto">
           <table className="w-full text-sm tabular-nums">
-            <thead className="text-[11px] uppercase text-brand-graphite bg-surface-offwhite/60">
+            <thead className="text-[11px] uppercase tracking-wide text-brand-steel bg-surface-muted/60">
               <tr>
                 {scope === 'orders' && <th className="px-3 py-2 w-8" aria-label="Incluir" />}
                 <th className="px-3 py-2 text-left">O.S</th>
