@@ -371,6 +371,23 @@ html {
   scroll-padding-top: calc(4rem + env(safe-area-inset-top));
 }
 
+/* Escala da interface por tela. Espaçamentos, fontes, botões e campos do Tailwind são em rem,
+   então reduzir a fonte da raiz deixa tudo proporcionalmente mais compacto. Em % (e não px)
+   para respeitar quem aumentou a fonte no navegador.
+   - celular: 100% (alvos de toque confortáveis; campos já ficam em 16px para o iOS não dar zoom)
+   - tablet: 93,75%
+   - notebook/desktop com mouse: 90% (densidade de sistema de gestão, mais conteúdo por tela) */
+@media (min-width: 640px) {
+  html {
+    font-size: 93.75%;
+  }
+}
+@media (min-width: 1024px) and (pointer: fine) {
+  html {
+    font-size: 90%;
+  }
+}
+
 body {
   background: var(--color-surface-offwhite);
   color: var(--color-brand-ink);

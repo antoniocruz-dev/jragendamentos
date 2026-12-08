@@ -156,7 +156,8 @@ export default function WorkOrderDetailPage() {
     try {
       setLoading(true);
       setError(null);
-      const data = await fetchApi<WorkOrderDetail>(`/work-orders/${osId}`);
+      // Sempre o dado atual: status de pagamento (PIX) muda fora desta tela
+      const data = await fetchApi<WorkOrderDetail>(`/work-orders/${osId}`, { cache: 'no-store' });
       setOrder(data);
 
     } catch (err: unknown) {

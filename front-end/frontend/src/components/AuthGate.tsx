@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Wrench, ShieldOff } from 'lucide-react';
 import { useAuth, updateSessionUser, isClientUser, isMechanicUser, CLIENT_HOME, MECHANIC_HOME, type AuthUser } from '@/services/auth';
 import { fetchApi } from '@/services/api';
@@ -28,6 +28,7 @@ export function isPublicPath(pathname: string) {
  */
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { ready, isAuthenticated, user } = useAuth();
   const isPublic = isPublicPath(pathname);
   const mustLogin = ready && !isPublic && !isAuthenticated;
@@ -57,13 +58,14 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (mustLogin) {
       const here = window.location.pathname + window.location.search;
-      window.location.replace(`/login?next=${encodeURIComponent(here)}`);
+      // Navegação do próprio app (sem recarregar o site inteiro)
+      router.replace(`/login?next=${encodeURIComponent(here)}`);
     }
-  }, [mustLogin]);
+  }, [mustLogin, router]);
 
   useEffect(() => {
-    if (fallbackPath) window.location.replace(fallbackPath);
-  }, [fallbackPath]);
+    if (fallbackPath) router.replace(fallbackPath);
+  }, [fallbackPath, router]);
 
   // Atualiza perfil/módulos uma vez por carregamento (o gestor pode ter mudado as permissões)
   useEffect(() => {

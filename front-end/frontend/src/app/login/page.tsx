@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { CalendarCheck, HardHat, KeyRound, LogIn, ShieldPlus, User } from 'lucide-react';
 import { fetchApi } from '@/services/api';
 import { markPayablesAlert } from '@/lib/payables-alert';
@@ -81,17 +82,17 @@ export default function LoginPage() {
         <ThemeButton iconOnly className="bg-chrome-fg/10 ring-1 ring-chrome-fg/15 backdrop-blur-md" />
       </div>
 
-      <main className="flex-1 grid place-items-center px-4 sm:px-6 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-8">
-        <section className="w-full max-w-md" aria-labelledby="login-title">
-          <div className="flex flex-col items-center text-center mb-6 animate-logo-in">
-            <BrandMark size={64} className="w-16 h-16 rounded-2xl elev-3" />
-            <BrandName className="mt-3 text-2xl sm:text-3xl" />
-            <p className="eyebrow mt-1.5 text-chrome-gold">Soluções e Performance Automotiva</p>
+      <main className="flex-1 grid place-items-center px-4 sm:px-6 pt-[calc(env(safe-area-inset-top)+3rem)] pb-6 sm:py-8">
+        <section className="w-full max-w-[26rem]" aria-labelledby="login-title">
+          <div className="flex flex-col items-center text-center mb-5 animate-logo-in">
+            <BrandMark size={56} className="w-14 h-14 rounded-2xl elev-3" />
+            <BrandName className="mt-2.5 text-2xl" />
+            <p className="eyebrow mt-1 text-chrome-gold">Soluções e Performance Automotiva</p>
           </div>
 
-          <div className="glass text-brand-ink border border-chrome-fg/10 rounded-[1.75rem] elev-3 overflow-hidden animate-fade-up">
-            <div aria-hidden className="brand-rule h-1.5" />
-            <div className="p-5 sm:p-7 space-y-5">
+          <div className="glass text-brand-ink border border-chrome-fg/10 rounded-3xl elev-3 overflow-hidden animate-fade-up">
+            <div aria-hidden className="brand-rule h-1" />
+            <div className="p-5 sm:p-6 space-y-4">
               {setupRequired === null ? (
                 <div className="space-y-3" role="status" aria-label="Carregando">
                   <div className="h-12 rounded-xl bg-brand-steel/10 animate-pulse" />
@@ -103,10 +104,10 @@ export default function LoginPage() {
               ) : (
                 <>
                   <div>
-                    <h1 id="login-title" className="font-display text-2xl sm:text-[1.75rem] text-brand-ink leading-none">
+                    <h1 id="login-title" className="font-display text-2xl text-brand-ink leading-none">
                       Bem-vindo
                     </h1>
-                    <p className="text-sm text-brand-steel mt-1.5">Escolha como deseja entrar.</p>
+                    <p className="text-sm text-brand-steel mt-1">Escolha como deseja entrar.</p>
                   </div>
                   <Tabs<Tab>
                     label="Tipo de acesso"
@@ -134,9 +135,9 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <ul className="mt-6 flex flex-wrap justify-center gap-2 text-[11px] font-bold uppercase tracking-wider">
+          <ul className="mt-4 flex flex-wrap justify-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
             {['Agendamento online', 'Aprovação de orçamento', 'Acompanhamento da O.S.'].map((t) => (
-              <li key={t} className="rounded-full border border-gold/40 bg-gold/10 text-chrome-gold px-3 py-1.5 backdrop-blur-sm">
+              <li key={t} className="rounded-full border border-gold/40 bg-gold/10 text-chrome-gold px-2.5 py-1 backdrop-blur-sm">
                 {t}
               </li>
             ))}
@@ -185,9 +186,9 @@ function ClientEntryForm() {
   const [mode, setMode] = useState<ClientMode>(() => (typeof window !== 'undefined' && clientIsKnown() ? 'RETORNO' : 'PRIMEIRO'));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <div>
-        <h2 className="text-lg font-extrabold">Agendamento</h2>
+        <h2 className="text-base font-extrabold">Agendamento</h2>
         <p className="text-sm text-brand-steel">Agende serviços e acompanhe suas O.S. Não precisa de senha.</p>
       </div>
       <div role="radiogroup" aria-label="Tipo de acesso" className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-surface-muted border border-line-soft">
@@ -216,7 +217,8 @@ function ClientEntryForm() {
   );
 }
 
-async function enterClientArea(path: string, body: object) {
+/** Entra na área do cliente e devolve a tela de destino (a navegação é feita sem recarregar o site). */
+async function enterClientArea(path: string, body: object): Promise<string> {
   const session = await fetchApi<AuthSession>(path, {
     method: 'POST',
     skipAuthRedirect: true,
@@ -227,10 +229,11 @@ async function enterClientArea(path: string, body: object) {
   });
   saveSession(session);
   rememberClient();
-  window.location.assign(nextPath(session.user));
+  return nextPath(session.user);
 }
 
 function ClientFirstAccessForm() {
+  const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -250,7 +253,9 @@ function ClientFirstAccessForm() {
     if (Object.keys(errs).length) return focusFirstInvalid(form);
     setSubmitting(true);
     try {
-      await enterClientArea('/auth/client-entry', { name: name.trim(), email: email.trim(), phone: phone.replace(/\D/g, '') });
+      router.replace(
+        await enterClientArea('/auth/client-entry', { name: name.trim(), email: email.trim(), phone: phone.replace(/\D/g, '') }),
+      );
     } catch (err) {
       setError(errorMessage(err));
       setSubmitting(false);
@@ -258,7 +263,7 @@ function ClientFirstAccessForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="space-y-3.5" noValidate>
       <Input label="Nome completo" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} required />
       <Input label="E-mail" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} required />
       <Input
@@ -283,6 +288,7 @@ function ClientFirstAccessForm() {
 }
 
 function ClientReturnForm() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [last4, setLast4] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -300,7 +306,7 @@ function ClientReturnForm() {
     if (Object.keys(errs).length) return focusFirstInvalid(form);
     setSubmitting(true);
     try {
-      await enterClientArea('/auth/client-login', { email: email.trim(), phoneLast4: last4 });
+      router.replace(await enterClientArea('/auth/client-login', { email: email.trim(), phoneLast4: last4 }));
     } catch (err) {
       setError(errorMessage(err));
       setSubmitting(false);
@@ -308,7 +314,7 @@ function ClientReturnForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="space-y-3.5" noValidate>
       <Input label="E-mail" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} required />
       <Input
         label="4 últimos dígitos do telefone"
@@ -335,6 +341,7 @@ function ClientReturnForm() {
 // ==========================================
 
 function StaffLoginForm({ onFirstAccess }: { onFirstAccess: () => void }) {
+  const router = useRouter();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -364,7 +371,7 @@ function StaffLoginForm({ onFirstAccess }: { onFirstAccess: () => void }) {
       });
       saveSession(session);
       markPayablesAlert(); // alerta de contas a pagar no Dashboard (a cada login)
-      window.location.assign(nextPath(session.user));
+      router.replace(nextPath(session.user));
     } catch (err) {
       setError(errorMessage(err));
       setSubmitting(false);
@@ -372,7 +379,7 @@ function StaffLoginForm({ onFirstAccess }: { onFirstAccess: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="space-y-3.5" noValidate>
       <p className="text-sm text-brand-steel">Acesso da equipe da oficina.</p>
       <Input
         label="Código ou e-mail"
@@ -441,7 +448,7 @@ function StaffFirstAccessForm({ onBack }: { onBack: () => void }) {
 
   return (
     <>
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      <form onSubmit={submit} className="space-y-3.5" noValidate>
         <div>
           <h2 className="text-lg font-extrabold">Primeiro acesso</h2>
           <p className="text-sm text-brand-steel">Use o e-mail que o gestor cadastrou para você e crie a sua senha.</p>
@@ -509,6 +516,7 @@ function StaffFirstAccessForm({ onBack }: { onBack: () => void }) {
 // ==========================================
 
 function SetupForm() {
+  const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -529,7 +537,7 @@ function SetupForm() {
         body: JSON.stringify({ name, email, password }),
       });
       saveSession(session);
-      window.location.assign('/');
+      router.replace('/');
     } catch (err) {
       setError(errorMessage(err));
       setSubmitting(false);
@@ -537,7 +545,7 @@ function SetupForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="space-y-3.5">
       <div>
         <h2 className="text-lg font-extrabold">Configuração inicial</h2>
         <p className="text-sm text-brand-steel">Crie a conta do administrador da oficina.</p>
